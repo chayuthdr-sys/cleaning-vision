@@ -1,0 +1,7 @@
+# Run Close Shift API at set times (Local Time inside Container)
+# NOTE: Container time is usually UTC. Adjust accordingly or set timezone in docker-compose.
+
+# Example: Run every hour at minute 0 (for testing reliability)
+0 * * * * wget -qO- http://app:3000/api/cron/close-shift?shiftName=Morning >> /var/log/cron.log 2>&1
+# Add lines for other shifts as needed, e.g. 18:00 UTC
+# 0 18 * * * wget -qO- http://app:3000/api/cron/close-shift?shiftName=Morning

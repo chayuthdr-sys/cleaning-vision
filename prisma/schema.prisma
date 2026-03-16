@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  LEADER
+  MANAGER
+  QA
+  DCC
+  ADMIN
+}
+
+
+model User {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  password   String   @default("password") // Simple default for mock
+  name       String?
+  role       Role     @default(LEADER)
+  department String
+  
+  // Shift Relation
+  shiftId    String?
+  shiftType  ShiftType? @relation(fields: [shiftId], references: [id])
+
+  staffLogs       StaffLog[]
+  leaderLogs      LeaderLog[]
+  managerApprovals MonthlyApproval[]
+  permittedLateLogs LeaderLog[] @relation("PermittedBy")
+  approvedLatePermissions LateSubmissionPermission[]
+  performedMonthlyAudits MonthlyAudit[]
+  
+  // Assigned Areas (Optimization)
+  assignedAreas CleaningArea[] @relation("AreaAssignments")
+}
+
+model CleaningArea {
+  id         String     @id @default(cuid())
+  name       String
+  department String
+  standards  Standard[]
+  logs       CleaningAreaLog[]
+  latePermissions LateSubmissionPermission[]
+  
+  isActive   Boolean   @default(true) // New: Toggle availability
+  sequenceNumber Int       @default(0)    // Order in Department
+
+  // Staff Assignment (Many-to-Many for Multi-Shift)
+  assignedUsers User[] @relation("AreaAssignments")
+
+  workerAssignments WorkerAssignment[]
+}
+
+model Standard {
+  id               String        @id @default(cuid())
+  taskId           String // Auto-generated e.g. AREA-001
+  locationName     String // Item Name
+  description      String
+  standardImageUrl String?
+  department       String // Denormalized or inherited from Area? Keeping for easy query for now.
+  
+  frequency        String        @default("Daily") // Daily, Weekly, Monthly
+  frequencyDay     Int           @default(1) // 1=Mon...7=Sun (Weekly) OR 1-31 (Monthly - Legacy)
+  frequencyWeek    Int           @default(1) // 1-4 (Monthly: Week of Month)
+  isActive         Boolean       @default(true) // Logical Delete / Inactive
+  sequenceNumber   Float         @default(0)    // Order in Area (Float for insertions)
+  cleaningAreaId   String?
+  cleaningArea     CleaningArea? @relation(fields: [cleaningAreaId], references: [id])
+
+  @@unique([taskId, department])
+  monthlyAudits MonthlyAudit[]
+}
+
+model DepartmentHoliday {
+  id          String   @id @default(cuid())
+  department  String
+  date        DateTime // Store with 00:00:00 time
+  description String?
+
+  @@unique([department, date])
+}
+
+model StaffLog {
+  id         String   @id @default(cuid())
+  taskId     String
+  staffId    String?
+  staffName  String? // Snapshot of staff name for reports
+  timestamp  DateTime @default(now())
+  department String // Denormalized for easier filtering
+  shiftName  String? // Snapshot of shift NAME (e.g. "Morning")
+  shiftId    String? // Relation to ShiftType
+  shift      ShiftType? @relation(fields: [shiftId], references: [id])
+  note       String? // Optional remark from staff
+  
+  status            String   @default("Completed") // "Completed", "Failed"
+  isSystemGenerated Boolean  @default(false)
+
+  staff User? @relation(fields: [staffId], references: [id])
+
+  @@index([taskId, timestamp])
+}
+
+model LeaderLog {
+  id               String   @id @default(cuid())
+  taskId           String
+  leaderId         String
+  staffName        String?  // Snapshot of staff name for reports
+  timestamp        DateTime @default(now())
+  photoUrl         String?
+  status           String   @default("Completed")
+  department       String
+  isLateSubmission Boolean  @default(false)
+  permittedById    String?
+  remarks          String?
+
+  leader      User  @relation(fields: [leaderId], references: [id])
+  permittedBy User? @relation("PermittedBy", fields: [permittedById], references: [id])
+  lateReason String?
+
+  // Shift Snapshot
+  shiftId   String?
+  shift     ShiftType? @relation(fields: [shiftId], references: [id])
+  shiftName String?
+
+  @@index([taskId, timestamp])
+}
+
+model WorkerMaster {
+  id               String   @id @default(cuid())
+  name             String
+  employeeId       String?
+  department       String
+  assignedPatterns WorkerAssignment[]
+  createdAt        DateTime @default(now())
+}
+
+model WorkerAssignment {
+  id         String   @id @default(cuid())
+  workerId   String
+  areaId     String
+  dayOfWeek  Int      // 1=Mon...7=Sun
+  shiftId    String
+  worker     WorkerMaster @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  area       CleaningArea @relation(fields: [areaId], references: [id])
+  shift      ShiftType    @relation(fields: [shiftId], references: [id])
+
+  @@unique([areaId, dayOfWeek, shiftId])
+}
+
+model LateSubmissionPermission {
+  id             String   @id @default(cuid())
+  department     String
+  date           DateTime // The past date being opened (UTC Midnight)
+  cleaningAreaId String
+  approvedById   String
+  reason         String?  // Reason for granting permission
+  createdAt      DateTime @default(now())
+
+  approvedBy     User         @relation(fields: [approvedById], references: [id])
+  cleaningArea   CleaningArea @relation(fields: [cleaningAreaId], references: [id])
+
+  @@unique([cleaningAreaId, date])
+}
+
+model MonthlyAudit {
+  id          String   @id @default(cuid())
+  monthYear   String   // "YYYY-MM"
+  department  String
+  taskId      String   // The standard checked
+  photoUrl    String
+  managerId   String
+  createdAt   DateTime @default(now())
+  
+  manager     User     @relation(fields: [managerId], references: [id])
+  task        Standard @relation(fields: [taskId], references: [id])
+
+  @@index([monthYear, department])
+}
+
+model ShiftType {
+    id        String @id @default(cuid())
+    name      String @unique // "Morning", "Night", "Afternoon"
+    startTime String // "06:00"
+    endTime   String // "18:00"
+    
+    users     User[]
+    leaderLogs LeaderLog[]
+    staffLogs StaffLog[]
+    workerAssignments WorkerAssignment[]
+}
+
+model MonthlyApproval {
+  id            String   @id @default(cuid())
+  monthYear     String // Format: "YYYY-MM"
+  department    String
+  managerId     String
+  status        String   @default("Pending") // Approved, Pending
+  proofPhotoUrl String?
+  createdAt     DateTime @default(now())
+
+  manager User @relation(fields: [managerId], references: [id])
+
+  @@unique([monthYear, department])
+}
+
+model CleaningAreaLog {
+  id            String   @id @default(cuid()) // Unique Doc ID
+  areaId        String
+  areaName      String   // Snapshot of name
+  department    String
+  date          DateTime // UTC Midnight
+  status        String   @default("Completed") 
+  completedAt   DateTime @default(now())
+  
+  area          CleaningArea @relation(fields: [areaId], references: [id])
+  
+  @@unique([areaId, date]) // Prevent duplicate logs for same day
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  action      String   // CREATE, UPDATE, DELETE, TOGGLE
+  entityType  String   // AREA, STANDARD
+  entityId    String
+  entityName  String   // Snapshot
+  userId      String
+  userName    String
+  userRole    String
+  details     String?  // JSON string or description of changes
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model AreaAssignmentSnapshot {
+  id         String   @id @default(cuid())
+  date       DateTime // Truncated to start of day
+  areaId     String
+  areaName   String   // Snapshot of area name
+  leaderId   String?
+  leaderName String?  // Snapshot of leader name
+  department String
+
+  @@unique([areaId, date])
+  @@index([date, department])
+}

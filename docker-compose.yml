@@ -1,0 +1,68 @@
+services:
+  # 1. Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cleaning_app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:p%40ssw0rd00@172.26.10.199:5432/cleaning_vision
+      - AUTH_SECRET=changeme_in_production
+      - AUTH_URL=http://localhost:3000
+      - AUTH_TRUST_HOST=true
+      - MINIO_ENDPOINT=172.26.10.199
+      - MINIO_PORT=9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET_NAME=cleaning-standards
+      - MINIO_PUBLIC_URL=http://172.26.10.199:9000
+      - TZ=Asia/Bangkok
+    depends_on:
+      - db
+      - minio
+
+  # 2. Database
+  db:
+    image: postgres:15-alpine
+    container_name: cleaning_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: cleaning_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # 3. Object Storage (MinIO)
+  minio:
+    image: minio/minio
+    container_name: cleaning_minio
+    restart: always
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - ./docker/minio/data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  # 4. Job Scheduler (Cron)
+  scheduler:
+    image: alpine:latest
+    container_name: cleaning_scheduler
+    depends_on:
+      - app
+    volumes:
+      - ./docker/cron/crontab:/etc/crontabs/root
+    command: crond -f -d 8
+
+volumes:
+  db_data:
+  minio_data:

@@ -39,3 +39,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/app/generated/prisma
+
+# Temporary local logs and artifacts
+*.txt
+*.log
+logs_analysis.json
+tmp_*
+166
+build_error*
+build_log*
+debug_calc.txt
+dev_output.txt
+inspection_output.txt
+ts_error.txt
+/brain/
