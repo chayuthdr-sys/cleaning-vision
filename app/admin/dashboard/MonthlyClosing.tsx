@@ -828,7 +828,10 @@ export default function MonthlyClosing({
                         </div>
 
                         {/* Footer Controls */}
-                        {viewingAreaDetails.areaData.items.some((i: any) => !i.isCompleted) && !isReadOnly && !viewingAreaDetails.areaData.isLateApproved && (
+                        {viewingAreaDetails.areaData.items.some((i: any) => !i.isCompleted) && 
+                         !isReadOnly && 
+                         !viewingAreaDetails.areaData.isLateApproved && 
+                         viewingAreaDetails.dateStr < new Date().toLocaleDateString('en-CA') && (
                             <div className="p-6 bg-gray-50 border-t shrink-0">
                                 <button
                                     onClick={() => {
@@ -837,7 +840,7 @@ export default function MonthlyClosing({
                                     }}
                                     className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-2xl shadow-xl transition-all transform hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3"
                                 >
-                                    <Unlock className="w-6 h-6" /> อนุมัติย้อนหลังทั้งพื้นที่
+                                    <Unlock className="w-6 h-6" /> อนุมัติให้บันทึกข้อมูลย้อนหลัง
                                 </button>
                             </div>
                         )}
