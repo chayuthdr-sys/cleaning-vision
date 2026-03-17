@@ -163,7 +163,7 @@ export default async function InspectionPage({
             {/* Context Card */}
             <div className="bg-white p-4 rounded shadow-sm mb-4 border border-gray-100">
                 <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{areaStats.areaName}</div>
-                <h3 className="font-semibold text-lg text-gray-800">{task.locationName}</h3>
+                <h3 className="font-semibold text-lg text-gray-800">{task.locationName.replace(' (Current)', '')}</h3>
                 <p className="text-gray-600 text-sm mt-1">{task.description}</p>
             </div>
 

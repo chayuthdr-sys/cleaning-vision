@@ -126,7 +126,7 @@ export default function AuditForm({
                             <optgroup key={group.areaName} label={group.areaName}>
                                 {group.items.map(s => (
                                     <option key={s.id} value={s.id}>
-                                        {s.sequenceNumber} - {s.locationName} ({s.taskId})
+                                        {s.sequenceNumber} - {s.locationName.replace(' (Current)', '')} ({s.taskId})
                                     </option>
                                 ))}
                             </optgroup>
