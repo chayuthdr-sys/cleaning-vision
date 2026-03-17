@@ -1,6 +1,6 @@
-
 # 1. Base Image
 FROM node:20-alpine AS base
+RUN apk add --no-cache openssl libc6-compat
 
 # 2. Dependencies
 FROM base AS deps
@@ -26,7 +26,7 @@ RUN npm run build
 # 4. Production Runner
 FROM base AS runner
 WORKDIR /app
-RUN apk add --no-cache openssl tzdata
+RUN apk add --no-cache tzdata
 
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED 1
