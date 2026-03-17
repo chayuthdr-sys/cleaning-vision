@@ -6,23 +6,39 @@ services:
       dockerfile: Dockerfile
     container_name: cleaning_app
     restart: always
+    expose:
+      - "3000"
     ports:
       - "3002:3000"
     environment:
       - DATABASE_URL=postgresql://postgres:p%40ssw0rd00@172.26.10.199:5432/cleaning_vision
       - AUTH_SECRET=changeme_in_production
-      - AUTH_URL=http://172.26.10.199:3002
+      - AUTH_URL=https://172.26.10.199
       - AUTH_TRUST_HOST=true
       - MINIO_ENDPOINT=172.26.10.199
       - MINIO_PORT=9000
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
       - MINIO_BUCKET_NAME=cleaning-standards
-      - MINIO_PUBLIC_URL=http://172.26.10.199:9000
+      - MINIO_PUBLIC_URL=https://172.26.10.199/minio
       - TZ=Asia/Bangkok
     depends_on:
       - db
       - minio
+
+  # 1.1 Nginx Reverse Proxy (HTTPS)
+  nginx:
+    image: nginx:alpine
+    container_name: cleaning_nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
 
   # 2. Database
   db:
