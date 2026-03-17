@@ -251,6 +251,9 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
             </div>
             <div className="text-center">
               <span className="block font-bold text-gray-700">แตะเพื่อถ่ายรูป</span>
+              <span className="text-xs text-red-500 font-medium mt-1 inline-block bg-white px-2 py-0.5 rounded-full border border-red-100 shadow-sm">
+                * ถ่ายรูปจากกล้องสดเท่านั้น
+              </span>
             </div>
           </>
         )}

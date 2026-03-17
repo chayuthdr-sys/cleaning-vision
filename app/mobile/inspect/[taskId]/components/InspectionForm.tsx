@@ -148,9 +148,6 @@ export default function InspectionForm({
                                 style={{ width: `${(areaStats.completed / areaStats.total) * 100}%` }}
                             ></div>
                         </div>
-                        <p className="text-xs text-yellow-600 mt-2">
-                            (ระบบอนุญาตให้บันทึกผลได้ แต่ควรแจ้งพนักงานให้ครบถ้วน)
-                        </p>
                     </div>
                 </div>
             )}
