@@ -64,7 +64,7 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     volumes:
-      - ./docker/minio/data:/data
+      - minio_data:/data
     ports:
       - "9000:9000"
       - "9001:9001"
