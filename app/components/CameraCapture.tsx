@@ -188,62 +188,73 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
     );
   }
 
-  // Check if navigator.mediaDevices is supported (Available in secure contexts only)
-  const isSecureContext = typeof window !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
+  if (isCameraActive) {
+    return (
+      <div className="fixed inset-0 z-[100] bg-black flex flex-col">
+        {/* Header */}
+        <div className="p-4 flex justify-between items-center bg-black/50 backdrop-blur-md">
+          <h2 className="text-white font-bold">ถ่ายรูปภาพ (สดเท่านั้น)</h2>
+          <button onClick={handleCancel} className="text-white p-2">
+            <X className="w-6 h-6" />
+          </button>
+        </div>
 
-  return (
-    <div className="space-y-4">
-      {!isSecureContext ? (
-        <div className="relative">
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="absolute inset-0 opacity-0 cursor-pointer z-10"
-            onChange={(e) => {
-              const selectedFile = e.target.files?.[0];
-              if (selectedFile) {
-                onCapture(selectedFile);
-                setPreviewUrl(URL.createObjectURL(selectedFile));
-              }
-            }}
+        {/* Video Frame */}
+        <div className="flex-1 relative overflow-hidden flex items-center justify-center">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className="w-full h-full object-cover"
           />
-          <div className="w-full aspect-video bg-blue-50 border-2 border-dashed border-blue-300 rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative">
-            <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center">
-              <Camera className="w-8 h-8 text-blue-600" />
-            </div>
-            <div className="text-center px-4">
-              <span className="block font-bold text-gray-700 text-sm">แตะเพื่อถ่ายรูป (Fallback Mode)</span>
-              <span className="text-[10px] text-orange-600 mt-1 block">
-                การเชื่อมต่อไม่ปลอดภัย (HTTP) จึงต้องใช้กล้องผ่านระบบมือถือโดยตรง
-              </span>
+          <canvas ref={canvasRef} className="hidden" />
+          
+          {/* Viewfinder Overlay */}
+          <div className="absolute inset-0 border-[40px] border-black/40 pointer-events-none">
+            <div className="w-full h-full border-2 border-white/30 rounded-lg relative">
+              <div className="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-white rounded-tl-md"></div>
+              <div className="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-white rounded-tr-md"></div>
+              <div className="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-white rounded-bl-md"></div>
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-white rounded-br-md"></div>
             </div>
           </div>
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={startCamera}
-          disabled={loading}
-          className="w-full aspect-video bg-blue-50 border-2 border-dashed border-blue-300 rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]"
-        >
-          {loading ? (
-            <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-          ) : (
-            <>
-              <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Camera className="w-8 h-8 text-blue-600" />
-              </div>
-              <div className="text-center">
-                <span className="block font-bold text-gray-700">แตะเพื่อถ่ายรูป</span>
-                <span className="text-xs text-red-500 font-medium mt-1 inline-block bg-white px-2 py-0.5 rounded-full border border-red-100 shadow-sm">
-                  * ถ่ายรูปจากกล้องสดเท่านั้น
-                </span>
-              </div>
-            </>
-          )}
-        </button>
-      )}
+
+        {/* Controls */}
+        <div className="p-8 flex items-center justify-center bg-black pb-12">
+          <button
+            onClick={takePhoto}
+            className="w-20 h-20 bg-white rounded-full flex items-center justify-center border-4 border-gray-300 active:scale-90 transition-transform shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+          >
+            <div className="w-16 h-16 rounded-full border-2 border-gray-800"></div>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <button
+        type="button"
+        onClick={startCamera}
+        disabled={loading}
+        className="w-full aspect-video bg-blue-50 border-2 border-dashed border-blue-300 rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]"
+      >
+        {loading ? (
+          <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
+        ) : (
+          <>
+            <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Camera className="w-8 h-8 text-blue-600" />
+            </div>
+            <div className="text-center">
+              <span className="block font-bold text-gray-700">แตะเพื่อถ่ายรูป</span>
+            </div>
+          </>
+        )}
+      </button>
 
       {error && (
         <div className="p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 animate-shake">
@@ -251,29 +262,21 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
           <div className="text-sm text-red-700">
             <p className="font-bold">Access Error</p>
             <p className="opacity-90">{error}</p>
-            <div className="mt-2 text-[10px] bg-white/50 p-2 rounded">
-              <p>💡 คำแนะนำ: หากท่านใช้งานผ่าน IP โดยตรง (HTTP) เบราว์เซอร์จะบล็อกการเข้าถึงกล้องโดยตรง</p>
-              <p className="mt-1 font-semibold text-blue-700 underline cursor-pointer relative z-20">
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                  onChange={(e) => {
-                    const selectedFile = e.target.files?.[0];
-                    if (selectedFile) {
-                      onCapture(selectedFile);
-                      setPreviewUrl(URL.createObjectURL(selectedFile));
-                      setError(null);
-                    }
-                  }}
-                />
-                คลิกที่นี่เพื่อใช้โหมดถ่ายรูปสำรอง
-              </p>
-            </div>
           </div>
         </div>
       )}
+      
+      <style jsx>{`
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-4px); }
+          75% { transform: translateX(4px); }
+        }
+        .animate-shake {
+          animation: shake 0.2s ease-in-out 0s 2;
+        }
+      `}</style>
+    </div>
       
       <style jsx>{`
         @keyframes shake {

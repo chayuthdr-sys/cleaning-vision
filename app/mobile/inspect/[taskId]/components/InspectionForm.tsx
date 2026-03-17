@@ -137,7 +137,7 @@ export default function InspectionForm({
                     <div className="space-y-2">
                         <div className="flex items-center justify-center gap-2 text-yellow-700">
                             <AlertTriangle className="w-6 h-6" />
-                            <h3 className="text-lg font-bold">พื้นที่ยังไม่ถูกตรวจ</h3>
+                            <h3 className="text-lg font-bold">พื้นที่ยังไม่พร้อมตรวจ</h3>
                         </div>
                         <p className="text-yellow-600 text-sm">
                             พื้นที่นี้ทำความสะอาดไปแล้ว <strong>{areaStats.completed} / {areaStats.total}</strong> จุด
