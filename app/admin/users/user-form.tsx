@@ -107,7 +107,7 @@ export default function UserForm({
                     >
 
                         <option value="LEADER">Leader</option>
-                        {currentUserRole !== 'DCC' && <option value="MANAGER">Manager</option>}
+                        <option value="MANAGER">Manager</option>
                         {currentUserRole !== 'DCC' && <option value="QA">QA</option>}
                         <option value="DCC">DCC</option>
                     </select>

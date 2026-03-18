@@ -281,9 +281,9 @@ export async function createUser(formData: FormData) {
 
     // DCC Permission Check
     if (userRole === 'DCC') {
-        const allowedRoles = ['LEADER', 'DCC'];
+        const allowedRoles = ['LEADER', 'DCC', 'MANAGER'];
         if (!allowedRoles.includes(role as string)) {
-            return { message: 'Unauthorized: DCC can only create Staff, Leader, or DCC users.' };
+            return { message: 'Unauthorized: DCC can only create Staff, Leader, Manager, or DCC users.' };
         }
     }
     // General Manager Check (already implicit by existing flow or lack thereof, but good to keep safe)
@@ -326,16 +326,16 @@ export async function updateUser(id: string, formData: FormData) {
     }
 
     if (userRole === 'DCC') {
-        // 1. Cannot touch QA or MANAGER accounts
-        const restrictedRoles = ['QA', 'MANAGER'];
+        // 1. Cannot touch QA accounts
+        const restrictedRoles = ['QA'];
         if (restrictedRoles.includes(targetUser.role)) {
-            return { message: 'Unauthorized: DCC cannot create or edit QA/Manager accounts.' };
+            return { message: 'Unauthorized: DCC cannot create or edit QA accounts.' };
         }
 
-        // 2. Cannot promote TO QA or MANAGER
+        // 2. Cannot promote TO QA
         const newRole = formData.get('role') as string;
         if (restrictedRoles.includes(newRole)) {
-            return { message: 'Unauthorized: DCC cannot assign QA or Manager roles.' };
+            return { message: 'Unauthorized: DCC cannot assign QA roles.' };
         }
     }
 
@@ -399,9 +399,9 @@ export async function deleteUser(id: string) {
     }
 
     if (userRole === 'DCC') {
-        const restrictedRoles = ['QA', 'MANAGER'];
+        const restrictedRoles = ['QA'];
         if (restrictedRoles.includes(targetUser.role)) {
-            return { message: 'Unauthorized: DCC cannot delete QA/Manager accounts.' };
+            return { message: 'Unauthorized: DCC cannot delete QA accounts.' };
         }
     }
 
@@ -432,6 +432,38 @@ export async function deleteUser(id: string) {
     revalidatePath('/admin/users');
     redirect('/admin/users');
 }
+
+export async function changePassword(formData: FormData) {
+    const session = await auth();
+    const userId = session?.user?.id;
+
+    if (!userId) {
+        return { message: 'Unauthorized: Please log in again.' };
+    }
+
+    const newPassword = formData.get('newPassword') as string;
+    const confirmPassword = formData.get('confirmPassword') as string;
+
+    if (!newPassword || newPassword.length < 6) {
+        return { message: 'Password must be at least 6 characters.' };
+    }
+
+    if (newPassword !== confirmPassword) {
+        return { message: 'Passwords do not match.' };
+    }
+
+    try {
+        await prisma.user.update({
+            where: { id: userId },
+            data: { password: newPassword }
+        });
+        return { success: true, message: 'Password updated successfully!' };
+    } catch (error) {
+        console.error('Password Update Error:', error);
+        return { message: 'Failed to update password. Please try again.' };
+    }
+}
+
 
 // --- DCC ACTIONS ---
 

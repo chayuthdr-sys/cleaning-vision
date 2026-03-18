@@ -2,7 +2,7 @@ import { auth } from '@/auth';
 import { PrismaClient } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { clsx } from 'clsx';
-import { CheckCircle, Circle, AlertCircle, BarChart3, Trophy, Scan } from 'lucide-react'; // [FIX] Added Scan here
+import { CheckCircle, Circle, AlertCircle, BarChart3, Trophy, Scan, User as UserIcon } from 'lucide-react'; // [FIX] Added Scan and UserIcon here
 import MobileTaskItem from './MobileTaskItem';
 import MobileTaskAccordion from './MobileTaskAccordion';
 import DateSelector from './DateSelector';
@@ -222,6 +222,15 @@ export default async function MobileDashboard({
                         <span className="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100 flex items-center">
                             Dept: {user.department}
                         </span>
+
+                        <Link 
+                            href="/mobile/profile" 
+                            className="p-2 bg-gray-50 text-gray-600 rounded-full hover:bg-gray-100 transition-colors border border-gray-200"
+                            title="My Profile"
+                        >
+                            <UserIcon className="w-5 h-5" />
+                        </Link>
+
                     </div>
                 </div>
 
