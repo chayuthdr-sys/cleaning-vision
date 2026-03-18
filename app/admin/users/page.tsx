@@ -42,7 +42,7 @@ export default async function UsersPage({
     }
 
     if (userRole === 'DCC') {
-        roleScope = ['LEADER', 'DCC'];
+        roleScope = ['LEADER', 'DCC', 'MANAGER'];
     }
 
     const users = await fetchUsers(query, deptFilter, roleScope, selectedRole, selectedShift);
