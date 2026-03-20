@@ -364,6 +364,7 @@ export async function updateUser(id: string, formData: FormData) {
     }
 
     const { name, email, role, department, shiftId } = validatedFields.data;
+    const password = formData.get('password') as string | null;
 
     try {
         await prisma.user.update({
@@ -373,7 +374,8 @@ export async function updateUser(id: string, formData: FormData) {
                 email,
                 role: role as Role,
                 department,
-                shiftId: shiftId || null
+                shiftId: shiftId || null,
+                ...(password && password.length >= 6 ? { password } : {})
             },
         });
     } catch (error) {

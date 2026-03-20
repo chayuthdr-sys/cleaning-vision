@@ -10,10 +10,15 @@ export async function updateProfile(formData: FormData) {
 
     const name = formData.get('name') as string;
     const email = formData.get('email') as string;
+    const password = formData.get('password') as string | null;
 
     await prisma.user.update({
         where: { email: session.user.email },
-        data: { name, email }
+        data: {
+            name,
+            email,
+            ...(password && password.length >= 6 ? { password } : {})
+        }
     });
 
     revalidatePath('/admin/profile');

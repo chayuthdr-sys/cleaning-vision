@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { User } from '@prisma/client';
 import Link from 'next/link';
-import { Save } from 'lucide-react';
+import { Save, Eye, EyeOff } from 'lucide-react';
 import { createUser, updateUser } from '@/app/lib/actions';
 
 type ShiftType = {
@@ -24,6 +25,7 @@ export default function UserForm({
     currentUserRole?: string
 }) {
     const isEdit = !!user;
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = async (formData: FormData) => {
         let result;
@@ -74,24 +76,29 @@ export default function UserForm({
                 </div>
             </div>
 
-            {!isEdit && (
-                <div className="mb-4">
-                    <label htmlFor="password" className="mb-2 block text-sm font-medium">
-                        Password
-                    </label>
-                    <div className="relative mt-2 rounded-md">
-                        <input
-                            id="password"
-                            name="password"
-                            type="password"
-                            placeholder="Enter password"
-                            minLength={6}
-                            className="peer block w-full rounded-md border border-gray-200 py-2 px-3 text-sm outline-2 placeholder:text-gray-500"
-                            required
-                        />
-                    </div>
+            <div className="mb-4">
+                <label htmlFor="password" className="mb-2 block text-sm font-medium">
+                    {isEdit ? 'New Password (leave blank to keep current)' : 'Password'}
+                </label>
+                <div className="relative mt-2 rounded-md">
+                    <input
+                        id="password"
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder={isEdit ? '••••••••' : 'Enter password'}
+                        minLength={6}
+                        className="peer block w-full rounded-md border border-gray-200 py-2 pl-3 pr-10 text-sm outline-2 placeholder:text-gray-500"
+                        required={!isEdit}
+                    />
+                    <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                        onClick={() => setShowPassword(!showPassword)}
+                    >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                 </div>
-            )}
+            </div>
 
             <div className="mb-4">
                 <label htmlFor="role" className="mb-2 block text-sm font-medium">

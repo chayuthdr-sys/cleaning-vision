@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { updateProfile } from './actions';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { CheckCircle2, Loader2, Eye, EyeOff } from 'lucide-react';
 import { clsx } from 'clsx';
 
 interface UserProfile {
@@ -13,6 +13,7 @@ interface UserProfile {
 export default function ProfileForm({ user }: { user: UserProfile }) {
     const [isPending, startTransition] = useTransition();
     const [isSuccess, setIsSuccess] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = (formData: FormData) => {
         setIsSuccess(false); // Reset success state on new submit
@@ -53,6 +54,26 @@ export default function ProfileForm({ user }: { user: UserProfile }) {
                 // Wait, original code allowed edit. I'll allow it but standard practice is caution.
                 // Actually, let's keep it editable as per original code.
                 />
+            </div>
+            <div>
+                <label className="block text-sm font-medium text-gray-700">New Password (leave blank to keep current)</label>
+                <div className="relative mt-1">
+                    <input
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        className="block w-full rounded-md border-gray-300 shadow-sm p-2 pr-10 border focus:ring-blue-500 focus:border-blue-500"
+                        minLength={6}
+                        readOnly={isPending}
+                    />
+                    <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                        onClick={() => setShowPassword(!showPassword)}
+                    >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                </div>
             </div>
             <div className="pt-4">
                 <button
