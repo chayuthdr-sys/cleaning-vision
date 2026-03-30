@@ -243,7 +243,7 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                         <thead>
                                             {/* Print-only Page Number Header that repeats across pages */}
                                             <tr className="hidden print:table-row">
-                                                <th colSpan={33 + 2} className="text-right border-none font-bold text-xs p-1 pb-4">
+                                                <th colSpan={34} className="text-right border-none font-bold text-xs p-1 pb-4">
                                                     หน้า {areaIdx + 1} / {Object.keys(standardsByArea).length}
                                                 </th>
                                             </tr>
@@ -264,14 +264,13 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                     );
                                                 })}
                                                 <th className="border border-black p-1 w-20">ความถี่</th>
-                                                <th className="border border-black p-1 w-24">ผู้รับผิดชอบ</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {/* Area Header Row */}
                                             <tr className="bg-gray-100 print:bg-gray-100 font-bold">
                                                 <td className="border border-black p-1 text-center">{areaIdx + 1}</td>
-                                                <td className="border border-black p-1" colSpan={33 + 2}>
+                                                <td className="border border-black p-1" colSpan={33}>
                                                     {areaNames[areaId]}
                                                 </td>
                                             </tr>
@@ -299,26 +298,6 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                             );
                                                         })}
                                                         <td className="border border-black p-1 text-center text-[9px]">{std.frequency === 'Daily' ? 'Daily' : std.frequency}</td>
-                                                        <td className="border border-black p-1 text-center text-[9px]">
-                                                            {(() => {
-                                                                const snapshotsForArea = assignmentSnapshots.filter(s => s.areaId === areaId);
-                                                                const snapshotNames = Array.from(new Set(snapshotsForArea.map(s => s.leaderName).filter(Boolean)));
-                                                                
-                                                                if (snapshotNames.length > 0) {
-                                                                    return snapshotNames.join(', ');
-                                                                }
-                                                                
-                                                                // If no snapshots, check if we are viewing the current month
-                                                                const now = new Date();
-                                                                const isCurrentOrFutureMonth = startDate >= new Date(now.getFullYear(), now.getMonth(), 1);
-
-                                                                if (isCurrentOrFutureMonth && std.cleaningArea?.assignedUsers && std.cleaningArea.assignedUsers.length > 0) {
-                                                                    return std.cleaningArea.assignedUsers.map((u: any) => u.name).filter(Boolean).join(', ');
-                                                                }
-                                                                
-                                                                return '-';
-                                                            })()}
-                                                        </td>
                                                     </tr>
                                                     {/* Correction Row (Optional - as per image "แก้ไขทำใหม่") */}
                                                     <tr className="bg-gray-50 print:bg-gray-50">
@@ -337,7 +316,6 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                                 ></td>
                                                             );
                                                         })}
-                                                        <td className="border border-black"></td>
                                                         <td className="border border-black"></td>
                                                     </tr>
                                                 </React.Fragment>
@@ -384,7 +362,6 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                         </td>
                                                     );
                                                 })}
-                                                <td className="border border-black"></td>
                                                 <td className="border border-black"></td>
                                             </tr>
 
@@ -446,7 +423,6 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                         </td>
                                                     );
                                                 })}
-                                                <td className="border border-black"></td>
                                                 <td className="border border-black"></td>
                                             </tr>
                                         </tbody>
