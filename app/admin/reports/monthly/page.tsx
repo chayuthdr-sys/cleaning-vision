@@ -23,6 +23,9 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
     const [yearStr, monthStr] = selectedMonthStr.split('-');
     const year = parseInt(yearStr);
     const month = parseInt(monthStr) - 1; // JS Month is 0-indexed
+    const todayThai = new Date(today.getTime() + (7 * 60 * 60 * 1000));
+    const currentDay = todayThai.getUTCDate();
+    const currentMonthYearStr = format(todayThai, 'yyyy-MM');
 
     const department = params.department || 'Printing';
 
@@ -390,7 +393,18 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                     let isFallback = false;
 
                                                     // FALLBACK: If no actual log, pull first assigned leader
-                                                    if (dayLeaders.length === 0 && !nonWorking) {
+                                                    const nowThai = new Date(new Date().getTime() + (7 * 60 * 60 * 1000));
+                                                    const cYear = nowThai.getUTCFullYear();
+                                                    const cMonth = nowThai.getUTCMonth(); // 0-indexed
+                                                    const cDay = nowThai.getUTCDate();
+                                                    const year = startDate.getFullYear();
+                                                    const month = startDate.getMonth();
+
+                                                    const isFuture = (year > cYear) || 
+                                                                     (year === cYear && month > cMonth) || 
+                                                                     (year === cYear && month === cMonth && d > cDay);
+
+                                                    if (dayLeaders.length === 0 && !nonWorking && !isFuture) {
                                                         const assignments = areaStandards[0]?.cleaningArea?.assignedUsers || [];
                                                         if (assignments.length > 0) {
                                                             // Sort alphabetically to be deterministic
