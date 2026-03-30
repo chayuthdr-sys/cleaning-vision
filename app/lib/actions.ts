@@ -638,41 +638,53 @@ export async function deleteCleaningArea(id: string) {
     }
 
     try {
-        // 1. Clean up Standards and their Images
-        console.log(`[deleteCleaningArea] Cleaning up ${area.standards.length} standards...`);
-        for (const std of area.standards) {
-            // Delete Image if exists
-            if (std.standardImageUrl) {
-                try {
-                    const oldFilename = std.standardImageUrl.split('cleaning-standards/')[1];
-                    if (oldFilename) await deleteImage(oldFilename);
-                } catch (e) {
-                    console.error(`[deleteCleaningArea] Failed to delete image for standard ${std.id}`, e);
+        await prisma.$transaction(async (tx) => {
+            // 1. Clean up Standards and their Images
+            console.log(`[deleteCleaningArea] Cleaning up ${area.standards.length} standards...`);
+            for (const std of area.standards) {
+                // Delete Image if exists
+                if (std.standardImageUrl) {
+                    try {
+                        const oldFilename = std.standardImageUrl.split('cleaning-standards/')[1];
+                        if (oldFilename) await deleteImage(oldFilename);
+                    } catch (e) {
+                        console.error(`[deleteCleaningArea] Failed to delete image for standard ${std.id}`, e);
+                    }
                 }
             }
-        }
 
-        // Delete Monthly Audits linked to these standards
-        const standardIds = area.standards.map(s => s.id);
-        if (standardIds.length > 0) {
-            console.log(`[deleteCleaningArea] Deleting ${standardIds.length} monthly audits...`);
-            await prisma.monthlyAudit.deleteMany({
-                where: { taskId: { in: standardIds } }
-            });
-        }
+            // 2. Delete Monthly Audits linked to these standards
+            const standardIds = area.standards.map(s => s.id);
+            if (standardIds.length > 0) {
+                console.log(`[deleteCleaningArea] Deleting ${standardIds.length} monthly audits...`);
+                await tx.monthlyAudit.deleteMany({
+                    where: { taskId: { in: standardIds } }
+                });
+            }
 
-        // Delete Standards
-        console.log(`[deleteCleaningArea] Deleting standards...`);
-        await prisma.standard.deleteMany({ where: { cleaningAreaId: id } });
+            // 3. Delete Standards
+            console.log(`[deleteCleaningArea] Deleting standards...`);
+            await tx.standard.deleteMany({ where: { cleaningAreaId: id } });
 
-        // 2. Delete Related Operations Data
-        console.log(`[deleteCleaningArea] Deleting permissions and logs...`);
-        await prisma.lateSubmissionPermission.deleteMany({ where: { cleaningAreaId: id } });
-        await prisma.cleaningAreaLog.deleteMany({ where: { areaId: id } });
+            // 4. Delete Related Operations Data (Assignments, Snapshots, Permissions, Logs)
+            console.log(`[deleteCleaningArea] Deleting assignments, snapshots, permissions, and logs...`);
+            
+            // Delete Worker Assignments (Formal relation)
+            await tx.workerAssignment.deleteMany({ where: { areaId: id } });
+            
+            // Delete Area Assignment Snapshots (Logical relation)
+            await tx.areaAssignmentSnapshot.deleteMany({ where: { areaId: id } });
+            
+            // Delete Late Submission Permissions
+            await tx.lateSubmissionPermission.deleteMany({ where: { cleaningAreaId: id } });
+            
+            // Delete Area Logs
+            await tx.cleaningAreaLog.deleteMany({ where: { areaId: id } });
 
-        // 3. Delete Area
-        console.log(`[deleteCleaningArea] Deleting Area entity...`);
-        await prisma.cleaningArea.delete({ where: { id } });
+            // 5. Delete Area Entity
+            console.log(`[deleteCleaningArea] Deleting Area entity...`);
+            await tx.cleaningArea.delete({ where: { id } });
+        });
 
         await createAuditLog('DELETE', 'AREA', area.id, area.name, `Deleted area in ${area.department}`);
         console.log(`[deleteCleaningArea] Successfully deleted area ${id}`);
