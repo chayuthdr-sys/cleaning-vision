@@ -429,31 +429,33 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                     </table>
                                 </div>
 
-                                {/* Manager Approval Footer - PER PAGE */}
-                                <div className="mt-4 flex justify-between items-end page-break-inside-avoid">
-                                    {/* Legend Section */}
-                                    <div className="text-[9px] leading-tight">
-                                        <div className="font-bold mb-1 underline">วิธีการตรวจสอบ</div>
-                                        <div>O = ดำเนินการตรวจสอบแบบ Visual Check</div>
-                                        <div className="font-bold mt-2 mb-1 underline">ผลการตรวจสอบ</div>
-                                        <div>/ : ตรวจสอบหลังทำ ผล ปกติ</div>
-                                    </div>
-
-                                    <div className="border border-black w-56 text-center">
-                                        <div className="border-b border-black p-1 bg-gray-100 font-bold text-[10px]">Approved by</div>
-                                        <div className="h-12 flex flex-col justify-end items-center pb-1">
-                                            {monthlyApproval ? (
-                                                <>
-                                                    <span className="font-bold text-xs">{monthlyApproval.manager?.name || 'Manager'}</span>
-                                                    <span className="text-[9px] text-gray-500">{format(monthlyApproval.createdAt, 'dd/MM/yyyy HH:mm')}</span>
-                                                </>
-                                            ) : (
-                                                <div className="h-6 border-b border-black w-3/4 border-dotted mb-1"></div>
-                                            )}
+                                {/* Manager Approval Footer - ONLY ON LAST PAGE */}
+                                {isLastArea && (
+                                    <div className="mt-4 flex justify-between items-end page-break-inside-avoid">
+                                        {/* Legend Section */}
+                                        <div className="text-[9px] leading-tight text-black">
+                                            <div className="font-bold mb-1 underline">วิธีการตรวจสอบ</div>
+                                            <div>O = ดำเนินการตรวจสอบแบบ Visual Check</div>
+                                            <div className="font-bold mt-2 mb-1 underline">ผลการตรวจสอบ</div>
+                                            <div>/ : ตรวจสอบหลังทำ ผล ปกติ</div>
                                         </div>
-                                        <div className="border-t border-black p-1 text-[10px]">Manager</div>
+
+                                        <div className="border border-black w-56 text-center text-black">
+                                            <div className="border-b border-black p-1 bg-gray-100 font-bold text-[10px]">Approved by</div>
+                                            <div className="h-12 flex flex-col justify-end items-center pb-1">
+                                                {monthlyApproval ? (
+                                                    <>
+                                                        <span className="font-bold text-xs">{monthlyApproval.manager?.name || 'Manager'}</span>
+                                                        <span className="text-[9px] text-gray-500">{format(monthlyApproval.createdAt, 'dd/MM/yyyy HH:mm')}</span>
+                                                    </>
+                                                ) : (
+                                                    <div className="h-6 border-b border-black w-3/4 border-dotted mb-1"></div>
+                                                )}
+                                            </div>
+                                            <div className="border-t border-black p-1 text-[10px]">Manager</div>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         );
                     })}
