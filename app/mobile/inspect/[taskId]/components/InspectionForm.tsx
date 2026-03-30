@@ -75,7 +75,10 @@ export default function InspectionForm({
     };
 
     const handleSubmit = async () => {
-        if (!file) return;
+        if (!file && !isSkipped) {
+            setError("กรุณาถ่ายรูปหรือเลือกข้ามงานหากไม่มีของ");
+            return;
+        }
         if (isRetroactive && !lateReason.trim()) {
             setError("กรุณาระบุเหตุผลที่ส่งล่าช้า");
             return;
@@ -249,7 +252,11 @@ export default function InspectionForm({
 
             <button
                 onClick={handleSubmit}
-                disabled={!(file || (isUpdateMode && lateReason !== existingLog?.lateReason)) && !file || loading || (isRetroactive && !lateReason)}
+                disabled={
+                    loading || 
+                    (isRetroactive && !lateReason.trim()) || 
+                    (!file && !isSkipped)
+                }
                 className="w-full bg-green-600 text-white py-3 rounded-lg font-bold disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm hover:bg-green-700 transition"
             >
                 {isUpdateMode ? "ยืนยันการแก้ไข" : "ยืนยันผลการตรวจ"}
