@@ -54,32 +54,9 @@ export default function AssignmentMatrix() {
         if (updatingId) return; // Prevent double clicks
         setUpdatingId(areaId);
 
-        // Single Responsibility Logic:
-        // If assigning (clicking empty circle): Unassign everyone else (Radio behavior) -> Assign this user.
-        // If unassigning (clicking active circle): Just unassign.
         const action = isCurrentlyAssigned ? 'unassign' : 'assign';
 
         try {
-            // If assigning, we might need a distinct API call or the API handles clearing?
-            // The existing API likely adds/removes. 
-            // To ensure "Single User", we can trust the Backend API IF we modify it, 
-            // OR we can rely on this FE loop to be "smart" but that's risky if API appends.
-            // Let's assume the API adds/removes row.
-            // For "Radio" behavior, we might need to "unassign" the current person first if swapping.
-
-            // Find currently assigned user (if any)
-            const currentArea = areas.find(a => a.id === areaId);
-            const currentOwner = currentArea?.assignedUsers[0];
-
-            if (action === 'assign' && currentOwner && currentOwner.id !== staff.id) {
-                // Swap: Unassign current owner first
-                await fetch('/api/admin/assign-area', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ areaId, userId: currentOwner.id, action: 'unassign' })
-                });
-            }
-
             const res = await fetch('/api/admin/assign-area', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -94,8 +71,10 @@ export default function AssignmentMatrix() {
                     let newUsers = [...a.assignedUsers];
 
                     if (action === 'assign') {
-                        // Radio: Clear all, add new
-                        newUsers = [staff];
+                        // Multi-Assign: Just add
+                        if (!newUsers.some(u => u.id === staff.id)) {
+                            newUsers.push(staff);
+                        }
                     } else {
                         // Unassign
                         newUsers = newUsers.filter(u => u.id !== staff.id);
@@ -131,7 +110,7 @@ export default function AssignmentMatrix() {
             <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
                 <h3 className="font-semibold text-gray-700 flex items-center gap-2">
                     <User className="w-4 h-4" />
-                    การมอบหมายงาน (Single Responsibility)
+                    การมอบหมายงาน (Area Responsibility)
                 </h3>
                 <div className="text-xs text-gray-500">
                     จำนวนผู้รับผิดชอบ: {staffList.length}
@@ -219,7 +198,7 @@ export default function AssignmentMatrix() {
                     </span>
                 </div>
                 <div>
-                    Note: <span className="font-bold">One Person Per Area.</span> Assigning a new person will automatically remove the previous one.
+                    Note: <span className="font-bold">Multiple Assignments Allowed.</span> Clicking a name assigns it without removing others.
                 </div>
             </div>
         </div>

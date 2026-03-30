@@ -16,10 +16,17 @@ export default function ApprovalSection({
     evidenceCount: number,
     missedCount?: number
 }) {
+    const [year, month] = monthYear.split('-').map(Number);
+    const isFutureMonth = new Date(year, month - 1, 1) > new Date();
+
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const handleApprove = async () => {
+        if (isFutureMonth) {
+            setError('Cannot approve a future month.');
+            return;
+        }
         if (!confirm('Are you sure you want to approve this month? This action cannot be undone.')) return;
 
         setLoading(true);
@@ -74,15 +81,21 @@ export default function ApprovalSection({
 
             <button
                 onClick={handleApprove}
-                disabled={loading || missedCount > 0}
+                disabled={loading || missedCount > 0 || isFutureMonth}
                 className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed"
             >
                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle className="w-5 h-5" />}
                 Approve Monthly Closing
             </button>
-            <p className="text-xs text-center text-gray-400">
-                Action requires <strong>0 Missed Tasks</strong>
-            </p>
+            {isFutureMonth ? (
+                <p className="text-xs text-center text-orange-500 mt-1 font-medium italic">
+                    ⚠️ ยังไม่สามารถปิดยอดล่วงหน้าได้
+                </p>
+            ) : (
+                <p className="text-xs text-center text-gray-400">
+                    Action requires <strong>0 Missed Tasks</strong>
+                </p>
+            )}
         </div>
     );
 }

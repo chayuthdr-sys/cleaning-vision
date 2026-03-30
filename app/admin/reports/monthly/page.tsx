@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
 import PrintButton from './PrintButton';
 import Link from 'next/link';
+import { clsx } from 'clsx';
 
 const prisma = new PrismaClient();
 export const dynamic = 'force-dynamic';
@@ -403,11 +404,25 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                     const isAreaDayComplete = areaStandards.every(std => !isDue(std, d) || isDone(std.taskId, d)) && 
                                                                               areaStandards.some(std => isDone(std.taskId, d));
  
-                                                    const logLeaders = isAreaDayComplete ? leaderLogs
+                                                    const actualLeaders = isAreaDayComplete ? leaderLogs
                                                         .filter(l => getThaiDay(l.timestamp) === d && areaStandards.some(s => s.taskId === l.taskId))
                                                         .map(l => l.leader?.name)
                                                         .filter(Boolean) : [];
-                                                    const dayLeaders = Array.from(new Set(logLeaders));
+                                                    
+                                                    let dayLeaders = Array.from(new Set(actualLeaders));
+                                                    let isFallback = false;
+
+                                                    // FALLBACK: If no actual log, pull first assigned leader
+                                                    if (dayLeaders.length === 0 && !nonWorking) {
+                                                        const assignments = areaStandards[0]?.cleaningArea?.assignedUsers || [];
+                                                        if (assignments.length > 0) {
+                                                            // Sort alphabetically to be deterministic
+                                                            const sorted = [...assignments].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+                                                            dayLeaders = [sorted[0].name || ''];
+                                                            isFallback = true;
+                                                        }
+                                                    }
+
                                                     return (
                                                         <td key={d} className="border border-black text-center align-bottom p-0.5 h-16">
                                                             {dayLeaders.length > 0 ? (
@@ -416,7 +431,13 @@ export default async function MonthlyReportPage({ searchParams }: PageProps) {
                                                                     style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
                                                                 >
                                                                     {dayLeaders.map((name, idx) => (
-                                                                        <span key={idx} className="text-[8px] font-bold text-blue-800 leading-3 whitespace-nowrap rotate-180">
+                                                                        <span 
+                                                                            key={idx} 
+                                                                            className={clsx(
+                                                                                "text-[8px] leading-3 whitespace-nowrap rotate-180",
+                                                                                isFallback ? "text-gray-400 font-normal italic" : "text-blue-800 font-bold"
+                                                                            )}
+                                                                        >
                                                                             {name}
                                                                         </span>
                                                                     ))}

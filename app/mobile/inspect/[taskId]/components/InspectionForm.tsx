@@ -11,6 +11,8 @@ export default function InspectionForm({
     taskName,
     areaStats,
     standardImageUrl,
+    resultDescription,
+    isSkippable,
     existingLog,
     isRetroactive,
     targetDate,
@@ -25,7 +27,9 @@ export default function InspectionForm({
     taskName: string,
     areaStats: { total: number, completed: number, isComplete: boolean, areaName: string },
     standardImageUrl?: string,
-    existingLog?: { photoUrl: string, timestamp: string, lateReason?: string },
+    resultDescription?: string,
+    isSkippable?: boolean,
+    existingLog?: { photoUrl: string, timestamp: string, lateReason?: string, isSkipped?: boolean },
     isRetroactive?: boolean,
     targetDate?: string,
     hasLatePermission?: boolean,
@@ -37,6 +41,7 @@ export default function InspectionForm({
 }) {
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(existingLog?.photoUrl || null);
+    const [isSkipped, setIsSkipped] = useState<boolean>(existingLog?.isSkipped || false);
     const [lateReason, setLateReason] = useState<string>(existingLog?.lateReason || "");
     const [staffName, setStaffName] = useState<string>(defaultStaffName || "");
     const [error, setError] = useState<string | null>(null);
@@ -80,7 +85,8 @@ export default function InspectionForm({
 
         const formData = new FormData();
         formData.append('taskId', taskId);
-        formData.append('photo', file);
+        if (file) formData.append('photo', file);
+        formData.append('isSkipped', isSkipped ? 'true' : 'false');
         if (targetDate) formData.append('date', targetDate);
         if (lateReason) formData.append('lateReason', lateReason);
         if (staffName) formData.append('staffName', staffName);
@@ -180,7 +186,37 @@ export default function InspectionForm({
                 </div>
             )}
 
-            <div className="mb-6">
+            {resultDescription && (
+                <div className="mb-4 p-3 bg-green-50 border border-green-100 rounded-lg">
+                    <div className="text-xs font-bold text-green-700 uppercase tracking-wider mb-1 flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" /> Expected Result
+                    </div>
+                    <p className="text-sm text-green-800 italic">"{resultDescription}"</p>
+                </div>
+            )}
+
+            {isSkippable && (
+                <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-lg flex items-center gap-3">
+                    <input
+                        type="checkbox"
+                        id="skip-task"
+                        checked={isSkipped}
+                        onChange={(e) => {
+                            setIsSkipped(e.target.checked);
+                            if (e.target.checked) {
+                                setFile(null);
+                                setPreview(null);
+                            }
+                        }}
+                        className="w-5 h-5 text-orange-600 border-gray-300 rounded focus:ring-orange-500"
+                    />
+                    <label htmlFor="skip-task" className="text-sm font-medium text-orange-800">
+                        ไม่มี material ให้ทำความสะอาด (Skip)
+                    </label>
+                </div>
+            )}
+
+            <div className={`mb-6 ${isSkipped ? 'opacity-40 pointer-events-none' : ''}`}>
                 {isUpdateMode && !file && (
                     <div className="text-xs text-orange-600 mb-2 flex items-center gap-1">
                         <RefreshCw className="w-3 h-3" />
@@ -192,6 +228,7 @@ export default function InspectionForm({
                     onCapture={(capturedFile) => {
                         setFile(capturedFile);
                         setPreview(URL.createObjectURL(capturedFile));
+                        setIsSkipped(false); // Clear skip if photo captured
                     }}
                     onClear={() => {
                         setFile(null);

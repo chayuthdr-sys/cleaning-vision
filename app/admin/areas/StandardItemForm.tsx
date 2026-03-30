@@ -216,15 +216,42 @@ export default function StandardItemForm({ areaId, initialData }: StandardItemFo
 
             {/* Description */}
             <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Description (Instructions)</label>
                 <textarea
                     name="description"
-                    rows={3}
+                    rows={2}
                     defaultValue={initialData?.description || ''}
-                    placeholder="Detailed instructions..."
+                    placeholder="Steps to clean..."
                     className="block w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-blue-500 bg-white"
                     required
                 />
+            </div>
+
+            {/* Result Description (New) */}
+            <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Result Description (Expected Outcome)</label>
+                <textarea
+                    name="resultDescription"
+                    rows={2}
+                    defaultValue={initialData?.resultDescription || ''}
+                    placeholder="e.g. Surface must be dry and free of dust."
+                    className="block w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-blue-500 bg-white"
+                />
+            </div>
+
+            {/* Skippable Checkbox (New) */}
+            <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                <input
+                    type="checkbox"
+                    id="isSkippable"
+                    name="isSkippable"
+                    defaultChecked={initialData?.isSkippable || false}
+                    value="true"
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <label htmlFor="isSkippable" className="text-sm font-medium text-blue-800">
+                    Allow skipping if no material to clean (ไม่ต้องถ่ายรูปในวันที่ไม่มีของ)
+                </label>
             </div>
 
             {/* Image Manager Section */}

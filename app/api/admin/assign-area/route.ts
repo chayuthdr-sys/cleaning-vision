@@ -110,32 +110,12 @@ export async function POST(request: Request) {
                     data: { assignedUsers: { connect: { id: userId } } }
                 });
             } else {
-                // 2. Find conflicting users in the same shift for this area
-                const area = await prisma.cleaningArea.findUnique({
-                    where: { id: areaId },
-                    include: { assignedUsers: { select: { id: true, shiftId: true } } }
-                });
-
-                const conflictingUser = area?.assignedUsers.find(u => u.shiftId === newUser.shiftId);
-
-                // 3. Update: Disconnect old (if exists), Connect new
-                if (conflictingUser && conflictingUser.id !== userId) {
-                    await prisma.cleaningArea.update({
-                        where: { id: areaId },
-                        data: {
-                            assignedUsers: {
-                                disconnect: { id: conflictingUser.id },
-                                connect: { id: userId }
-                            }
-                        }
-                    });
-                } else {
-                    // No conflict, just connect
-                    await prisma.cleaningArea.update({
-                        where: { id: areaId },
-                        data: { assignedUsers: { connect: { id: userId } } }
-                    });
-                }
+            // Simple Assignment Logic: Just connect the user. 
+            // Database handles duplicate connects gracefully (no-op).
+            await prisma.cleaningArea.update({
+                where: { id: areaId },
+                data: { assignedUsers: { connect: { id: userId } } }
+            });
             }
         }
 

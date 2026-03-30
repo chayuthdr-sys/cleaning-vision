@@ -20,8 +20,10 @@ export async function submitInspection(formData: FormData) {
         const dateParam = formData.get('date') as string;
         const lateReason = formData.get('lateReason') as string;
         const staffName = formData.get('staffName') as string;
+        const isSkipped = formData.get('isSkipped') === 'true';
 
-        if (!taskId || !photo) return { success: false, message: "Missing data (Task ID or Photo)" };
+        if (!taskId) return { success: false, message: "Missing Task ID" };
+        if (!isSkipped && (!photo || photo.size === 0)) return { success: false, message: "Missing Photo" };
 
         const userDept = (session.user as any).department;
 
@@ -107,7 +109,9 @@ export async function submitInspection(formData: FormData) {
 
         // --- Upload Logic ---
         let photoUrl = '';
-        if (photo && photo.size > 0) {
+        if (isSkipped) {
+            photoUrl = ''; // No photo if skipped
+        } else if (photo && photo.size > 0) {
             const buffer = Buffer.from(await photo.arrayBuffer());
             const filename = `inspections/${Date.now()}-${taskId}-${photo.name.replace(/\s/g, '-')}`;
             photoUrl = await uploadImage(buffer, filename, photo.type);
@@ -178,6 +182,7 @@ export async function submitInspection(formData: FormData) {
                     shiftId: user?.shiftId || null,
                     shiftName: user?.shiftType?.name || null,
                     staffName: staffName || null,
+                    isSkipped: isSkipped,
                 }
             });
         } else {
@@ -195,6 +200,7 @@ export async function submitInspection(formData: FormData) {
                     shiftId: user?.shiftId || null,
                     shiftName: user?.shiftType?.name || null,
                     staffName: staffName || null,
+                    isSkipped: isSkipped,
                 }
             });
         }

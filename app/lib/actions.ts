@@ -520,6 +520,8 @@ export async function createStandardItem(areaId: string, formData: FormData) {
         const frequency = formData.get('frequency') as string;
         const file = formData.get('image') as File;
         const sequenceNumber = parseFloat(formData.get('sequenceNumber') as string || '0');
+        const resultDescription = formData.get('resultDescription') as string || null;
+        const isSkippable = formData.get('isSkippable') === 'true';
 
         // Fetch Area to get Department
         const area = await prisma.cleaningArea.findUnique({ where: { id: areaId } });
@@ -579,7 +581,9 @@ export async function createStandardItem(areaId: string, formData: FormData) {
                     frequencyWeek: (frequency === 'Monthly') ? frequencyWeek : 1,
                     cleaningAreaId: areaId,
                     standardImageUrl: imageUrl,
-                    sequenceNumber
+                    sequenceNumber,
+                    resultDescription,
+                    isSkippable
                 }
             });
         } catch (error: any) {
@@ -738,6 +742,9 @@ export async function updateStandardItem(areaId: string, itemId: string, formDat
         const frequency = formData.get('frequency') as string;
         const file = formData.get('image') as File;
         const shouldDeleteImage = formData.get('deleteImage') === 'true';
+        const sequenceNumber = parseFloat(formData.get('sequenceNumber') as string || '0');
+        const resultDescription = formData.get('resultDescription') as string || null;
+        const isSkippable = formData.get('isSkippable') === 'true';
 
         let newImageUrl = null;
         if (file && file.size > 0) {
@@ -763,7 +770,6 @@ export async function updateStandardItem(areaId: string, itemId: string, formDat
 
         const frequencyDay = parseInt(formData.get('frequencyDay') as string || '1', 10);
         const frequencyWeek = parseInt(formData.get('frequencyWeek') as string || '1', 10);
-        const sequenceNumber = parseFloat(formData.get('sequenceNumber') as string || '0');
 
         // Validate Status Uniqueness if changed?
         // If sequence changed, check unique
@@ -819,6 +825,9 @@ export async function updateStandardItem(areaId: string, itemId: string, formDat
 
         if (newImageUrl) updateData.standardImageUrl = newImageUrl;
         else if (shouldDeleteImage) updateData.standardImageUrl = null;
+
+        if (resultDescription !== undefined) updateData.resultDescription = resultDescription;
+        if (isSkippable !== undefined) updateData.isSkippable = isSkippable;
 
         await prisma.standard.update({
             where: { id: itemId },
@@ -1328,7 +1337,14 @@ export async function approveMonthlyClosing(monthYear: string) {
             return { success: false, message: 'Month already approved.' };
         }
 
-        // 2. Check for Missed Tasks (Failed logs / Missing logs)
+        // 2. Prevent Future Month Approval
+        const [y, m] = monthYear.split('-').map(Number);
+        const firstOfMonth = new Date(y, m - 1, 1);
+        if (firstOfMonth > new Date()) {
+            return { success: false, message: 'Cannot approve a future month.' };
+        }
+
+        // 3. Check for Missed Tasks (Failed logs / Missing logs)
         const missingCount = await getTrueMissingCount(monthYear, userDept);
 
         if (missingCount > 0) {

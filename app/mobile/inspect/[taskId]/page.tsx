@@ -172,10 +172,13 @@ export default async function InspectionPage({
                 taskName={task.locationName}
                 areaStats={areaStats}
                 standardImageUrl={task.standardImageUrl || undefined}
+                resultDescription={task.resultDescription || undefined}
+                isSkippable={task.isSkippable}
                 existingLog={existingLeaderLog ? {
                     photoUrl: existingLeaderLog.photoUrl || "",
                     timestamp: existingLeaderLog.timestamp.toISOString(),
-                    lateReason: existingLeaderLog.lateReason || undefined
+                    lateReason: existingLeaderLog.lateReason || undefined,
+                    isSkipped: existingLeaderLog.isSkipped
                 } : undefined}
                 isRetroactive={isRetroactive}
                 targetDate={dateParam}

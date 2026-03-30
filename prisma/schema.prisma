@@ -52,6 +52,8 @@ model Standard {
   frequencyDay     Int            @default(1)
   frequencyWeek    Int            @default(1)
   sequenceNumber   Float          @default(0)
+  resultDescription String?
+  isSkippable      Boolean        @default(false)
   monthlyAudits    MonthlyAudit[]
   cleaningArea     CleaningArea?  @relation(fields: [cleaningAreaId], references: [id])
 
@@ -100,6 +102,7 @@ model LeaderLog {
   shiftId          String?
   shiftName        String?
   staffName        String?
+  isSkipped        Boolean    @default(false)
   leader           User       @relation(fields: [leaderId], references: [id])
   permittedBy      User?      @relation("PermittedBy", fields: [permittedById], references: [id])
   shift            ShiftType? @relation(fields: [shiftId], references: [id])
