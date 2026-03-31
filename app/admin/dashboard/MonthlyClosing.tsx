@@ -193,7 +193,7 @@ export default function MonthlyClosing({
             }
 
             if (s.frequency === 'Monthly' || s.frequency === 'Yearly' || s.frequency === 'Bi-Weekly') {
-                const assignedWeeks = s.frequency === 'Bi-Weekly' ? [1, 2] : [(s as any).frequencyWeek || 1];
+                const assignedWeeks = s.frequency === 'Bi-Weekly' ? [1, 3] : [(s as any).frequencyWeek || 1];
                 let shouldProcessToday = false;
 
                 for (const assignedWeek of assignedWeeks) {

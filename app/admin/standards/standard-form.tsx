@@ -205,7 +205,7 @@ export default function StandardForm({ standard, fixedDepartment, departments }:
                     ) : selectedFreq === 'Bi-Weekly' ? (
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1 text-gray-400">Target Weeks</label>
-                            <input type="text" disabled value="Week 1 & Week 2" className="block w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500 cursor-not-allowed" />
+                            <input type="text" disabled value="Week 1 & Week 3" className="block w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500 cursor-not-allowed" />
                             <p className="text-[10px] text-gray-400 mt-1">Automatically splits into 2 deadlines per month.</p>
                         </div>
                     ) : (
