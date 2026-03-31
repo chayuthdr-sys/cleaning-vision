@@ -527,7 +527,7 @@ export default async function DashboardContent(props: { searchParams?: Promise<{
     const myRank = myRankInfo ? myRankInfo.rank : '-';
 
     return (
-        <div className="space-y-8 pb-12">
+        <div className="space-y-8 pb-12" style={{ zoom: '0.8' }}>
             <h2 className="text-2xl font-bold text-gray-800">
                 แดชบอร์ด <span className="text-gray-400 text-lg font-normal">| {todayStart.toLocaleDateString('th-TH', { dateStyle: 'long' })}</span>
             </h2>

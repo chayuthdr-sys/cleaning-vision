@@ -39,7 +39,7 @@ export default function DepartmentRanking({ rankings }: DepartmentRankingProps) 
             </div>
 
             {/* List Section */}
-            <div className="p-0 flex-1 overflow-y-auto min-h-[300px]">
+            <div className="p-0 flex-1 overflow-y-auto max-h-[340px]">
                 {rankings.length === 0 ? (
                     <div className="text-center text-gray-400 py-10">ยังไม่มีข้อมูลการจัดอันดับ</div>
                 ) : (
