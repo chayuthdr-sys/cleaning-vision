@@ -29,7 +29,7 @@ export default async function EditStandardPage({ params }: { params: Promise<{ i
 
             <h2 className="text-2xl font-bold text-gray-800 mb-6">Edit Standard Item</h2>
 
-            <StandardItemForm areaId={areaId} initialData={standard} />
+            <StandardItemForm areaId={areaId} initialData={standard} department={standard.department} />
         </div>
     );
 }

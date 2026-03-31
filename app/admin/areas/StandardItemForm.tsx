@@ -8,10 +8,13 @@ import { useRef, useState, useTransition } from 'react';
 
 type StandardItemFormProps = {
     areaId: string;
+    department?: string;
     initialData?: Standard;
 };
 
-export default function StandardItemForm({ areaId, initialData }: StandardItemFormProps) {
+export default function StandardItemForm({ areaId, department: propDept, initialData }: StandardItemFormProps) {
+    const department = propDept || initialData?.department || 'Housekeeping';
+
     const router = useRouter();
     const isEdit = !!initialData;
     const initialImageUrl = initialData?.standardImageUrl;
@@ -103,26 +106,10 @@ export default function StandardItemForm({ areaId, initialData }: StandardItemFo
 
     return (
         <form action={handleSubmit} className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-5">
+                {/* Pass context through to server action */}
+                <input type="hidden" name="cleaningAreaId" value={areaId} />
+                <input type="hidden" name="department" value={department} />
 
-            {/* Hidden Fields for Context */}
-            <input type="hidden" name="cleaningAreaId" value={areaId} />
-            <input type="hidden" name="department" value={initialData?.department || 'Housekeeping'} />
-            {/* Note: Department might be derived from Area or User on server, but let's send what we have if needed. 
-                Actually server action createStandardItem uses 'department' from formData. 
-                Ideally we should pass the department prop to this form or let server derive it.
-                For now, let's assume the server action handles it or we need to pass it. 
-                Looking at schema, Standard has department. 
-                Let's rely on the hidden input if we know it, otherwise the server action might default it.
-                Wait, the previous code didn't show department passed in. 
-                Let's check createStandardItem implementation previously viewed... 
-                It extracts department from formData. 
-                Let's default to Housekeeping if not present, or better, pass it? 
-                The user didn't mention department. I'll omit for now and hope the server action handles it or it's not critical/handled elsewhere. 
-                Actually, looking at previous view_file of actions.ts:
-                const department = formData.get('department') as string;
-                So we DO need it. I'll add a hidden input, assuming 'Housekeeping' as safe default or read from initialData.
-            */}
-            <input type="hidden" name="department" value={initialData?.department || 'Housekeeping'} />
 
             <div className="flex items-center justify-between pb-4 border-b">
                 <h3 className="text-lg font-semibold text-gray-800">
@@ -164,19 +151,41 @@ export default function StandardItemForm({ areaId, initialData }: StandardItemFo
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Frequency</label>
-                    <select
-                        name="frequency"
-                        value={frequency}
-                        onChange={(e) => setFrequency(e.target.value)}
-                        className="block w-full rounded-md border border-gray-300 px-3 py-2 bg-white focus:ring-blue-500"
-                    >
-                        <option value="Daily">Daily</option>
-                        <option value="Weekly">Weekly</option>
-                        <option value="Monthly">Monthly</option>
-                    </select>
+                        <select
+                            name="frequency"
+                            value={frequency}
+                            onChange={(e) => setFrequency(e.target.value)}
+                            className="block w-full rounded-md border border-gray-300 px-3 py-2 bg-white focus:ring-blue-500"
+                        >
+                            <option value="Daily">Daily</option>
+                            <option value="Weekly">Weekly</option>
+                            <option value="Monthly">Monthly</option>
+                            <option value="Yearly">Yearly</option>
+                            {department.toLowerCase() === 'administrative' && (
+                                <option value="Bi-Weekly">Bi-Weekly (Week 1 & 2)</option>
+                            )}
+                        </select>
+
                 </div>
 
-                {frequency === 'Weekly' && (
+                {frequency === 'Yearly' ? (
+                    <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Target Month</label>
+                        <select
+                            name="frequencyMonth"
+                            defaultValue={(initialData as any)?.frequencyMonth || 1}
+                            className="block w-full rounded-md border border-gray-300 px-3 py-2 bg-white focus:ring-blue-500"
+                        >
+                            {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
+                                <option key={m} value={m}>
+                                    {new Date(2000, m - 1, 1).toLocaleString('default', { month: 'long' })}
+                                </option>
+                            ))}
+                        </select>
+                        <p className="text-xs text-gray-500 mt-1">Task will only be required in this month.</p>
+                    </div>
+                ) : frequency === 'Weekly' && (
+
                     <div className="animate-in fade-in slide-in-from-top-1 duration-200">
                         <label className="block text-sm font-medium text-gray-700 mb-1">Day of Week</label>
                         <select
@@ -210,6 +219,14 @@ export default function StandardItemForm({ areaId, initialData }: StandardItemFo
                             <option value="4">Week 4 (Starts 4th Monday)</option>
                         </select>
                         <p className="text-xs text-gray-500 mt-1">Task will appear daily during this week.</p>
+                    </div>
+                )}
+
+                {frequency === 'Bi-Weekly' && (
+                    <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+                        <label className="block text-sm font-medium text-gray-700 mb-1 text-gray-400">Target Weeks</label>
+                        <input type="text" disabled value="Week 1 & Week 2" className="block w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500 cursor-not-allowed" />
+                        <p className="text-xs text-gray-500 mt-1">Automatically splits into 2 deadlines per month.</p>
                     </div>
                 )}
             </div>
