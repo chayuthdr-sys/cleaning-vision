@@ -161,7 +161,7 @@ export default function StandardItemForm({ areaId, department: propDept, initial
                             <option value="Weekly">Weekly</option>
                             <option value="Monthly">Monthly</option>
                             <option value="Yearly">Yearly</option>
-                            {department.toLowerCase() === 'administrative' && (
+                            {department.toLowerCase() === 'administration' && (
                                 <option value="Bi-Weekly">Bi-Weekly (Week 1 & 2)</option>
                             )}
                         </select>
