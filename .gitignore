@@ -57,3 +57,4 @@ ts_error.txt
 /brain/
 /docker/minio/data/
 /docker/nginx/ssl/
+/storage/

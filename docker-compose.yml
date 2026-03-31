@@ -37,7 +37,7 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: cleaning_db
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - ./storage/postgres:/var/lib/postgresql/data
     ports:
       - "5433:5432"
 
@@ -51,7 +51,7 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     volumes:
-      - minio_data:/data
+      - ./storage/minio:/data
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -66,6 +66,3 @@ services:
       - ./docker/cron/crontab:/etc/crontabs/root
     command: crond -f -d 8
 
-volumes:
-  db_data:
-  minio_data:
