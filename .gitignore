@@ -56,3 +56,4 @@ inspection_output.txt
 ts_error.txt
 /brain/
 /docker/minio/data/
+/docker/nginx/ssl/
