@@ -22,6 +22,10 @@ interface MonthlyClosingProps {
     canPerformAudit?: boolean; // New Prop
     deptLeaders?: { name: string | null }[]; // [NEW]
     assignmentSnapshots?: any[]; // [NEW] History snapshots
+    frozenTotalTasks?: number;
+    frozenCompletedTasks?: number;
+    frozenIncompleteCount?: number;
+    frozenScore?: number;
 }
 
 export default function MonthlyClosing({
@@ -39,7 +43,11 @@ export default function MonthlyClosing({
     isReadOnly = false, // Default to false
     canPerformAudit = false, // Default to false
     deptLeaders = [], // [NEW] Default empty
-    assignmentSnapshots = [] // [NEW] Default empty
+    assignmentSnapshots = [], // [NEW] Default empty
+    frozenTotalTasks = 0,
+    frozenCompletedTasks = 0,
+    frozenIncompleteCount = 0,
+    frozenScore = 0
 }: MonthlyClosingProps) {
     const [loadingKeys, setLoadingKeys] = useState<Set<string>>(new Set());
     const [activeFilter, setActiveFilter] = useState<'failed' | 'audited' | null>(null);
@@ -178,56 +186,56 @@ export default function MonthlyClosing({
                 if (viewingDay !== standardDay) continue;
             }
 
-            // [NEW] Monthly Frequency Logic (Floating Task)
-            if (s.frequency === 'Monthly') {
-                // 1. Get Log for this specific day
-                const dayLog = monthlyLogs.find((l: any) =>
-                    l.taskId === s.taskId &&
-                    new Date(l.timestamp) >= dayStart &&
-                    new Date(l.timestamp) <= dayEnd
-                );
+            if (s.frequency === 'Yearly') {
+                if ((s as any).frequencyMonth !== month) continue;
+            }
 
-                // 2. Check if it was done *at all* in the month? (For Missing Logic)
-                const isDoneInMonth = monthlyLogs.some((l: any) =>
-                    l.taskId === s.taskId &&
-                    new Date(l.timestamp) >= new Date(startOfMonth) &&
-                    new Date(l.timestamp) <= new Date(endOfMonth)
-                );
+            if (s.frequency === 'Monthly' || s.frequency === 'Yearly' || s.frequency === 'Bi-Weekly') {
+                const assignedWeeks = s.frequency === 'Bi-Weekly' ? [1, 2] : [(s as any).frequencyWeek || 1];
+                let shouldProcessToday = false;
 
-                if (dayLog) {
-                    // Case A: IT IS DONE ON THIS DAY -> Show it (Standard flow below will pick it up)
-                } else {
-                    // Case B: Not done on this day.
+                for (const assignedWeek of assignedWeeks) {
+                    let weekStart = new Date(year, month - 1, 1);
+                    if (assignedWeek > 1) {
+                        const prevDeadline = weekDeadlines.get(assignedWeek - 1);
+                        if (prevDeadline) weekStart = new Date(year, month - 1, prevDeadline + 1);
+                    }
+                    let weekEnd = new Date(year, month - 1, daysInMonth);
+                    const currentDeadline = weekDeadlines.get(assignedWeek);
+                    if (currentDeadline) weekEnd = new Date(year, month - 1, currentDeadline);
 
-                    const assignedWeek = (s as any).frequencyWeek || 1;
-                    const isLastDayOfMonth = d === daysInMonth;
+                    const isDoneInWindow = monthlyLogs.some((l: any) =>
+                        l.taskId === s.taskId &&
+                        new Date(l.timestamp) >= weekStart &&
+                        new Date(l.timestamp) <= new Date(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate(), 23, 59, 59)
+                    );
 
-                    // Show "Missing" if we are at the DEADLINE (Last Working Day) of the assigned window
-                    const deadlineDay = weekDeadlines.get(assignedWeek);
-                    const isDeadlineDay = deadlineDay === d;
+                    const dayLog = monthlyLogs.find((l: any) =>
+                        l.taskId === s.taskId &&
+                        new Date(l.timestamp) >= dayStart &&
+                        new Date(l.timestamp) <= dayEnd
+                    );
 
-                    if (!isDoneInMonth && (isDeadlineDay || isLastDayOfMonth)) {
-
-                        // Prevent double showing (e.g. if deadline passed but logic handles specifically)
-                        if (isDeadlineDay) {
-                            // Show
-                        } else if (isLastDayOfMonth) {
-                            // Only fallback if deadline logic failed or week never occurred
-                            const currentWeek = getWeekNum(d);
-                            if (currentWeek < assignedWeek) {
-                                // Show
-                            }
-                        } else {
-                            continue;
-                        }
+                    if (dayLog) {
+                        shouldProcessToday = true;
                     } else {
-                        continue;
+                        const isLastDayOfMonth = d === daysInMonth;
+                        const isDeadlineDay = currentDeadline === d;
+
+                        if (!isDoneInWindow && (isDeadlineDay || isLastDayOfMonth)) {
+                            if (isDeadlineDay) {
+                                shouldProcessToday = true;
+                            } else if (isLastDayOfMonth) {
+                                const currentWeek = getWeekNum(d);
+                                if (currentWeek < assignedWeek) {
+                                    shouldProcessToday = true;
+                                }
+                            }
+                        }
                     }
                 }
 
-
-
-
+                if (!shouldProcessToday) continue;
             }
 
             const leaderLog = monthlyLogs.find((l: any) =>
@@ -708,6 +716,10 @@ export default function MonthlyClosing({
                         {!hasMissing && !isReadOnly && !monthlyApproval ? (
                             <form action={submitMonthApproval} className="w-full">
                                 <input type="hidden" name="month" value={selectedMonthStr} />
+                                <input type="hidden" name="frozenTotalTasks" value={frozenTotalTasks} />
+                                <input type="hidden" name="frozenCompletedTasks" value={frozenCompletedTasks} />
+                                <input type="hidden" name="frozenIncompleteCount" value={frozenIncompleteCount} />
+                                <input type="hidden" name="frozenScore" value={frozenScore} />
                                 <button className="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-indigo-700 shadow-lg transition transform hover:scale-105 flex items-center justify-center gap-2">
                                     <Check className="w-5 h-5" />
                                     ยืนยันปิดยอดเดือน (Approve Closing)

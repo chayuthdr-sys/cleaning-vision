@@ -78,13 +78,37 @@ export default async function InspectionPage({
     // [FIX] Filter out Weekly tasks that are NOT for today
     const viewDayJs = viewStart.getDay();
     const viewDayById = viewDayJs === 0 ? 7 : viewDayJs; // 1=Mon...7=Sun
+    const year = viewStart.getFullYear();
+    const month = viewStart.getMonth();
 
     areaTasks = areaTasks.filter(t => {
         if (t.frequency === 'Weekly') {
             const targetDay = t.frequencyDay || 1;
             return targetDay === viewDayById;
         }
-        return true; // Included if Daily or other
+        if (t.frequency === 'Yearly') {
+            if ((t as any).frequencyMonth !== month + 1) return false;
+        }
+        if (t.frequency === 'Monthly' || t.frequency === 'Yearly' || t.frequency === 'Bi-Weekly') {
+            if (viewDayJs === 0) return false;
+            
+            const currentDayOfMonth = viewStart.getDate();
+            const firstDayOfMonth = new Date(year, month, 1);
+            const offsetToFirstMonday = (1 - firstDayOfMonth.getDay() + 7) % 7;
+            const firstMondayDate = 1 + offsetToFirstMonday;
+            
+            let currentWeekNum = 1;
+            if (currentDayOfMonth >= firstMondayDate) {
+                const daysSinceFirstMonday = currentDayOfMonth - firstMondayDate;
+                currentWeekNum = Math.floor(daysSinceFirstMonday / 7) + 1;
+            }
+
+            const assignedWeeks = t.frequency === 'Bi-Weekly' ? [1, 2] : [(t as any).frequencyWeek || 1];
+            if (!assignedWeeks.includes(currentWeekNum)) return false;
+            
+            return true;
+        }
+        return true; // Included if Daily
     });
 
     const areaLogs = await prisma.staffLog.findMany({

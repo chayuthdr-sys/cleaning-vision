@@ -47,10 +47,11 @@ model Standard {
   standardImageUrl String?
   department       String
   frequency        String         @default("Daily")
-  cleaningAreaId   String?
-  isActive         Boolean        @default(true)
   frequencyDay     Int            @default(1)
   frequencyWeek    Int            @default(1)
+  frequencyMonth   Int            @default(1)
+  cleaningAreaId   String?
+  isActive         Boolean        @default(true)
   sequenceNumber   Float          @default(0)
   resultDescription String?
   isSkippable      Boolean        @default(false)
@@ -172,14 +173,18 @@ model ShiftType {
 }
 
 model MonthlyApproval {
-  id            String   @id @default(cuid())
-  monthYear     String
-  department    String
-  managerId     String
-  status        String   @default("Pending")
-  proofPhotoUrl String?
-  createdAt     DateTime @default(now())
-  manager       User     @relation(fields: [managerId], references: [id])
+  id                    String   @id @default(cuid())
+  monthYear             String
+  department            String
+  managerId             String
+  status                String   @default("Pending")
+  proofPhotoUrl         String?
+  createdAt             DateTime @default(now())
+  frozenTotalTasks      Int?
+  frozenCompletedTasks  Int?
+  frozenIncompleteCount Int?
+  frozenScore           Float?
+  manager               User     @relation(fields: [managerId], references: [id])
 
   @@unique([monthYear, department])
 }

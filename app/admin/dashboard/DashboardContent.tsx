@@ -222,7 +222,22 @@ export default async function DashboardContent(props: { searchParams?: Promise<{
     // Every department has 1 responsibility window per day (00:00 - 23:59)
     const multiplier = 1;
 
+    const allApprovals = await prisma.monthlyApproval.findMany({
+        where: { monthYear: selectedMonthStr }
+    });
+
     const rankings = departments.map(dept => {
+        const deptApproval = allApprovals.find(a => a.department === dept);
+        if (deptApproval && deptApproval.frozenScore != null) {
+            return {
+                department: dept,
+                score: deptApproval.frozenScore,
+                totalTasks: deptApproval.frozenTotalTasks ?? 0,
+                completed: deptApproval.frozenCompletedTasks ?? 0,
+                frozenIncompleteCount: deptApproval.frozenIncompleteCount
+            };
+        }
+
         const deptStandards = allStandards.filter(s => s.department === dept);
         // Ensure we filter global logs by this Dept AND the Shift Scope (already applied to gLogs)
         // [FIX] 1. Exclude Retroactive Submissions (Late Submissions)
@@ -387,6 +402,12 @@ export default async function DashboardContent(props: { searchParams?: Promise<{
     const deptsToLoop = effectiveDept ? [effectiveDept] : departments;
 
     for (const dName of deptsToLoop) {
+        const dApproval = allApprovals.find(a => a.department === dName);
+        if (dApproval && dApproval.frozenIncompleteCount != null) {
+            trueMissingCount += dApproval.frozenIncompleteCount;
+            continue;
+        }
+
         const dStandards = allStandards.filter(s => s.department === dName);
         const dLogs = globalLogsForRanking.filter(l => l.department === dName); // includes late logic inherently since we just check presence
 
@@ -435,40 +456,56 @@ export default async function DashboardContent(props: { searchParams?: Promise<{
                     if (viewingDay !== standardDay) continue;
                 }
 
-                if (s.frequency === 'Monthly') {
-                    const isDoneInMonth = dLogs.some((l: any) =>
-                        l.taskId === s.taskId &&
-                        new Date(l.timestamp) >= startOfSelectedMonth &&
-                        new Date(l.timestamp) <= endOfSelectedMonth
-                    );
+                if (s.frequency === 'Yearly') {
+                    if ((s as any).frequencyMonth !== month) continue;
+                }
 
-                    const dayLog = dLogs.find((l: any) =>
-                        l.taskId === s.taskId &&
-                        new Date(l.timestamp) >= dayStart &&
-                        new Date(l.timestamp) <= dayEnd
-                    );
+                if (s.frequency === 'Monthly' || s.frequency === 'Yearly' || s.frequency === 'Bi-Weekly') {
+                    const assignedWeeks = s.frequency === 'Bi-Weekly' ? [1, 2] : [(s as any).frequencyWeek || 1];
+                    let shouldProcessToday = false;
+                    
+                    for (const assignedWeek of assignedWeeks) {
+                        let weekStart = new Date(year, month - 1, 1);
+                        if (assignedWeek > 1) {
+                            const prevDeadline = weekDeadlines.get(assignedWeek - 1);
+                            if (prevDeadline) weekStart = new Date(year, month - 1, prevDeadline + 1);
+                        }
+                        let weekEnd = new Date(year, month - 1, daysInMonth);
+                        const currentDeadline = weekDeadlines.get(assignedWeek);
+                        if (currentDeadline) weekEnd = new Date(year, month - 1, currentDeadline);
 
-                    if (!dayLog) {
-                        const assignedWeek = (s as any).frequencyWeek || 1;
-                        const isLastDayOfMonth = d === daysInMonth;
-                        const deadlineDay = weekDeadlines.get(assignedWeek);
-                        const isDeadlineDay = deadlineDay === d;
+                        const isDoneInWindow = dLogs.some((l: any) =>
+                            l.taskId === s.taskId &&
+                            new Date(l.timestamp) >= weekStart &&
+                            new Date(l.timestamp) <= new Date(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate(), 23, 59, 59)
+                        );
 
-                        if (!isDoneInMonth && (isDeadlineDay || isLastDayOfMonth)) {
-                            if (isDeadlineDay) {
-                                // Missing
-                            } else if (isLastDayOfMonth) {
-                                const currentWeek = getWeekNum(d);
-                                if (currentWeek >= assignedWeek) {
-                                    continue; // Already handled by deadline or skipped
+                        const dayLog = dLogs.find((l: any) =>
+                            l.taskId === s.taskId &&
+                            new Date(l.timestamp) >= dayStart &&
+                            new Date(l.timestamp) <= dayEnd
+                        );
+
+                        if (!dayLog) {
+                            const isLastDayOfMonth = d === daysInMonth;
+                            const isDeadlineDay = currentDeadline === d;
+
+                            if (!isDoneInWindow && (isDeadlineDay || isLastDayOfMonth)) {
+                                if (isDeadlineDay) {
+                                    shouldProcessToday = true;
+                                } else if (isLastDayOfMonth) {
+                                    const currentWeek = getWeekNum(d);
+                                    if (currentWeek < assignedWeek) {
+                                        shouldProcessToday = true;
+                                    }
                                 }
-                            } else {
-                                continue;
                             }
                         } else {
-                            continue;
+                            shouldProcessToday = true;
                         }
                     }
+                    
+                    if (!shouldProcessToday) continue;
                 }
 
                 const leaderLog = dLogs.find((l: any) =>
@@ -586,6 +623,10 @@ export default async function DashboardContent(props: { searchParams?: Promise<{
                                     canPerformAudit={isManager} // Only Manager can perform audit
                                     deptLeaders={deptLeaders} // [NEW] Pass Responsible Leaders
                                     assignmentSnapshots={assignmentSnapshots} // [NEW] Pass Assignment Snapshots for history
+                                    frozenTotalTasks={myRankInfo ? myRankInfo.totalTasks : 0}
+                                    frozenCompletedTasks={myRankInfo ? myRankInfo.completed : 0}
+                                    frozenIncompleteCount={totalIncomplete}
+                                    frozenScore={myRankInfo ? myRankInfo.score : 0}
                                 />
                             ) : (
                                 <div className="bg-gray-50 border border-gray-200 rounded-2xl flex items-center justify-center h-full text-gray-400">

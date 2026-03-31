@@ -119,21 +119,20 @@ export default async function MobileDashboard({
 
     // --- Frequency Filtering Logic ---
     if (standards.length > 0) {
-        // 1. Fetch Monthly Completions
-        const monthlyTaskIds = standards.filter(s => s.frequency === 'Monthly').map(s => s.id);
-        const alreadyDoneMonthlyIds = new Set<string>();
-
-        if (monthlyTaskIds.length > 0) {
+        // 1. Fetch Monthly, Yearly, Bi-Weekly Completions
+        const longTermTaskIds = standards.filter(s => ['Monthly', 'Yearly', 'Bi-Weekly'].includes(s.frequency)).map(s => s.id);
+        
+        let monthlyLogs: any[] = [];
+        if (longTermTaskIds.length > 0) {
             const startOfMonth = new Date(year, month, 1);
-            const monthlyLogs = await prisma.staffLog.findMany({
+            monthlyLogs = await prisma.staffLog.findMany({
                 where: {
-                    taskId: { in: monthlyTaskIds },
+                    taskId: { in: longTermTaskIds },
                     timestamp: { gte: startOfMonth },
                     status: 'Completed'
                 },
-                select: { taskId: true }
+                select: { taskId: true, timestamp: true }
             });
-            monthlyLogs.forEach(l => alreadyDoneMonthlyIds.add(l.taskId));
         }
 
         const viewDayJs = viewDateStart.getDay();
@@ -144,25 +143,46 @@ export default async function MobileDashboard({
                 const targetDay = (s as any).frequencyDay || 1;
                 return targetDay === viewDay;
             }
-            if (s.frequency === 'Monthly') {
-                if (isHoliday || new Date(viewDateStart).getDay() === 0) return false;
-                const assignedWeek = (s as any).frequencyWeek || 1;
+            if (s.frequency === 'Yearly') {
+                if ((s as any).frequencyMonth !== month + 1) return false;
+            }
 
-                // Weekly Cal Logic (Simplified for brevity, verify logic matches previous)
+            if (s.frequency === 'Monthly' || s.frequency === 'Yearly' || s.frequency === 'Bi-Weekly') {
+                if (isHoliday || new Date(viewDateStart).getDay() === 0) return false;
+                
+                // Weekly Cal Logic
                 const currentDayOfMonth = viewDateStart.getDate();
                 const firstDayOfMonth = new Date(viewDateStart.getFullYear(), viewDateStart.getMonth(), 1);
                 const dayOfWeekOfFirst = firstDayOfMonth.getDay();
                 const offsetToFirstMonday = (1 - dayOfWeekOfFirst + 7) % 7;
                 const firstMondayDate = 1 + offsetToFirstMonday;
-                let currentWeek = 0;
+                
+                let currentWeekNum = 1;
                 if (currentDayOfMonth >= firstMondayDate) {
                     const daysSinceFirstMonday = currentDayOfMonth - firstMondayDate;
-                    currentWeek = Math.floor(daysSinceFirstMonday / 7) + 1;
+                    currentWeekNum = Math.floor(daysSinceFirstMonday / 7) + 1;
                 }
-                if (currentWeek !== assignedWeek) return false;
-                if (alreadyDoneMonthlyIds.has(s.id)) return false;
+
+                const assignedWeeks = s.frequency === 'Bi-Weekly' ? [1, 2] : [(s as any).frequencyWeek || 1];
+                if (!assignedWeeks.includes(currentWeekNum)) return false;
+
+                // Check if Completed Within This specific Target Week
+                const isCompletedInCurrentTarget = monthlyLogs.some((l: any) => {
+                    if (l.taskId !== s.id) return false;
+                    const logDate = new Date(l.timestamp);
+                    const logDayOfMonth = logDate.getDate();
+                    let logWeekNum = 1;
+                    if (logDayOfMonth >= firstMondayDate) {
+                        const dl = logDayOfMonth - firstMondayDate;
+                        logWeekNum = Math.floor(dl / 7) + 1;
+                    }
+                    return logWeekNum === currentWeekNum;
+                });
+                
+                if (isCompletedInCurrentTarget) return false;
                 return true;
             }
+
             // Daily Logic
             if (viewDay === 7) return false; // Sunday
             if (isHoliday) return false;

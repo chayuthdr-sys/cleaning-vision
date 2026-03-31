@@ -11,6 +11,10 @@ export default function StandardForm({ standard, fixedDepartment, departments }:
     const isEdit = !!standard;
     const initialImageUrl = standard?.standardImageUrl;
 
+    // --- Dynamic Form State ---
+    const [selectedDept, setSelectedDept] = useState<string>(standard?.department || fixedDepartment || "");
+    const [selectedFreq, setSelectedFreq] = useState<string>(standard?.frequency || "Daily");
+
     // --- Image Manager State ---
     const [isDeleted, setIsDeleted] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -99,7 +103,8 @@ export default function StandardForm({ standard, fixedDepartment, departments }:
                             id="department"
                             name="department"
                             className={`block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 ${fixedDepartment ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
-                            defaultValue={standard?.department || fixedDepartment || ""}
+                            value={selectedDept}
+                            onChange={(e) => setSelectedDept(e.target.value)}
                             disabled={!!fixedDepartment}
                             required
                         >
@@ -113,6 +118,7 @@ export default function StandardForm({ standard, fixedDepartment, departments }:
                                     <option value="Production">Production</option>
                                     <option value="Warehouse">Warehouse</option>
                                     <option value="Office">Office</option>
+                                    <option value="Administrative">Administrative</option>
                                 </>
                             )}
                         </select>
@@ -145,43 +151,66 @@ export default function StandardForm({ standard, fixedDepartment, departments }:
                         <select
                             id="frequency"
                             name="frequency"
-                            defaultValue={standard?.frequency || "Daily"}
+                            value={selectedFreq}
+                            onChange={(e) => setSelectedFreq(e.target.value)}
                             className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                            onChange={(e) => {
-                                // Simple re-render trigger or just depend on native form
-                                // We might want to show/hide 'day' based on this via state, but sticking to simple first.
-                                const val = e.target.value;
-                                const dayInput = document.getElementById('frequencyDayWrapper');
-                                if (dayInput) {
-                                    // toggle logic if needed, or just let user set it. 
-                                    // For Monthly: "Day of Month"
-                                    // For Weekly: "Day of Week"
-                                }
-                            }}
                         >
                             <option value="Daily">Daily</option>
                             <option value="Weekly">Weekly</option>
                             <option value="Monthly">Monthly</option>
+                            <option value="Yearly">Yearly</option>
+                            {selectedDept.toLowerCase() === 'administrative' && (
+                                <option value="Bi-Weekly">Bi-Weekly (Week 1 & 2)</option>
+                            )}
                         </select>
                     </div>
 
-                    <div>
-                        <label htmlFor="frequencyDay" className="block text-sm font-medium text-gray-700 mb-1">
-                            Target Day (Weekly=1-7, Monthly=1-31)
-                        </label>
-                        <input
-                            id="frequencyDay"
-                            name="frequencyDay"
-                            type="number"
-                            min="1"
-                            max="31"
-                            defaultValue={(standard as any)?.frequencyDay || 1}
-                            className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                        <p className="text-[10px] text-gray-400 mt-1">
-                            Weekly: 1=Mon...7=Sun | Monthly: 1=1st...31=31st
-                        </p>
-                    </div>
+                    {selectedFreq === 'Yearly' ? (
+                        <div>
+                            <label htmlFor="frequencyMonth" className="block text-sm font-medium text-gray-700 mb-1">
+                                Target Month
+                            </label>
+                            <select
+                                id="frequencyMonth"
+                                name="frequencyMonth"
+                                defaultValue={(standard as any)?.frequencyMonth || 1}
+                                className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            >
+                                {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
+                                    <option key={m} value={m}>
+                                        {new Date(2000, m - 1, 1).toLocaleString('default', { month: 'long' })}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="text-[10px] text-gray-400 mt-1">This task will appear as a Monthly task during this month.</p>
+                        </div>
+                    ) : selectedFreq === 'Weekly' || selectedFreq === 'Monthly' ? (
+                        <div>
+                            <label htmlFor={selectedFreq === 'Weekly' ? 'frequencyDay' : 'frequencyWeek'} className="block text-sm font-medium text-gray-700 mb-1">
+                                {selectedFreq === 'Weekly' ? 'Target Day (1=Mon...7=Sun)' : 'Target Week (1-4)'}
+                            </label>
+                            <input
+                                id={selectedFreq === 'Weekly' ? 'frequencyDay' : 'frequencyWeek'}
+                                name={selectedFreq === 'Weekly' ? 'frequencyDay' : 'frequencyWeek'}
+                                type="number"
+                                min="1"
+                                max={selectedFreq === 'Weekly' ? "7" : "4"}
+                                defaultValue={selectedFreq === 'Weekly' ? ((standard as any)?.frequencyDay || 1) : ((standard as any)?.frequencyWeek || 1)}
+                                className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            />
+                            <p className="text-[10px] text-gray-400 mt-1">
+                                {selectedFreq === 'Weekly' ? '1=Mon...7=Sun' : '1=Week 1 ... 4=Week 4'}
+                            </p>
+                        </div>
+                    ) : selectedFreq === 'Bi-Weekly' ? (
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1 text-gray-400">Target Weeks</label>
+                            <input type="text" disabled value="Week 1 & Week 2" className="block w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500 cursor-not-allowed" />
+                            <p className="text-[10px] text-gray-400 mt-1">Automatically splits into 2 deadlines per month.</p>
+                        </div>
+                    ) : (
+                        <div></div>
+                    )}
                 </div>
 
                 {/* Image Manager Section */}

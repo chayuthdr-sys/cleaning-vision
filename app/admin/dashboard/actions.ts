@@ -68,6 +68,13 @@ export async function submitMonthApproval(formData: FormData) {
     }
 
     // Create MonthlyApproval
+    // Parse Frozen Metrics
+    const frozenTotalTasks = formData.has('frozenTotalTasks') ? parseInt(formData.get('frozenTotalTasks') as string, 10) : null;
+    const frozenCompletedTasks = formData.has('frozenCompletedTasks') ? parseInt(formData.get('frozenCompletedTasks') as string, 10) : null;
+    const frozenIncompleteCount = formData.has('frozenIncompleteCount') ? parseInt(formData.get('frozenIncompleteCount') as string, 10) : null;
+    const frozenScoreStr = formData.get('frozenScore') as string;
+    const frozenScore = frozenScoreStr ? parseFloat(frozenScoreStr) : null;
+
     // Check if exists?
     const existing = await prisma.monthlyApproval.findUnique({
         where: {
@@ -84,7 +91,11 @@ export async function submitMonthApproval(formData: FormData) {
                 monthYear: month,
                 department: userDept,
                 managerId: session.user.id!,
-                status: 'Approved'
+                status: 'Approved',
+                frozenTotalTasks,
+                frozenCompletedTasks,
+                frozenIncompleteCount,
+                frozenScore
             }
         });
     }

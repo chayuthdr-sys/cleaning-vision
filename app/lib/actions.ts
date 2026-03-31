@@ -567,6 +567,7 @@ export async function createStandardItem(areaId: string, formData: FormData) {
 
         const frequencyDay = parseInt(formData.get('frequencyDay') as string || '1', 10);
         const frequencyWeek = parseInt(formData.get('frequencyWeek') as string || '1', 10);
+        const frequencyMonth = parseInt(formData.get('frequencyMonth') as string || '1', 10);
 
         let standard;
         try {
@@ -579,6 +580,7 @@ export async function createStandardItem(areaId: string, formData: FormData) {
                     frequency: frequency || 'Daily',
                     frequencyDay: (frequency === 'Weekly') ? frequencyDay : 1,
                     frequencyWeek: (frequency === 'Monthly') ? frequencyWeek : 1,
+                    frequencyMonth: (frequency === 'Yearly') ? frequencyMonth : 1,
                     cleaningAreaId: areaId,
                     standardImageUrl: imageUrl,
                     sequenceNumber,
@@ -782,6 +784,7 @@ export async function updateStandardItem(areaId: string, itemId: string, formDat
 
         const frequencyDay = parseInt(formData.get('frequencyDay') as string || '1', 10);
         const frequencyWeek = parseInt(formData.get('frequencyWeek') as string || '1', 10);
+        const frequencyMonth = parseInt(formData.get('frequencyMonth') as string || '1', 10);
 
         // Validate Status Uniqueness if changed?
         // If sequence changed, check unique
@@ -800,6 +803,7 @@ export async function updateStandardItem(areaId: string, itemId: string, formDat
             frequency,
             frequencyDay: (frequency === 'Weekly') ? frequencyDay : 1,
             frequencyWeek: (frequency === 'Monthly') ? frequencyWeek : 1,
+            frequencyMonth: (frequency === 'Yearly') ? frequencyMonth : 1,
             sequenceNumber
         };
 
@@ -1274,40 +1278,58 @@ export async function getTrueMissingCount(monthYear: string, department: string)
                 if (viewingDay !== standardDay) continue;
             }
 
-            if (s.frequency === 'Monthly') {
-                const isDoneInMonth = dLogs.some((l: any) =>
-                    l.taskId === s.taskId &&
-                    new Date(l.timestamp) >= startOfMonth &&
-                    new Date(l.timestamp) <= endOfMonth
-                );
+            if (s.frequency === 'Yearly') {
+                if ((s as any).frequencyMonth !== month) continue;
+            }
 
-                const dayLog = dLogs.find((l: any) =>
-                    l.taskId === s.taskId &&
-                    new Date(l.timestamp) >= dayStart &&
-                    new Date(l.timestamp) <= dayEnd
-                );
+            if (s.frequency === 'Monthly' || s.frequency === 'Yearly' || s.frequency === 'Bi-Weekly') {
+                const assignedWeeks = s.frequency === 'Bi-Weekly' ? [1, 2] : [(s as any).frequencyWeek || 1];
+                let shouldProcessToday = false;
+                
+                for (const assignedWeek of assignedWeeks) {
+                    let weekStart = new Date(year, month - 1, 1);
+                    if (assignedWeek > 1) {
+                        const prevDeadline = weekDeadlines.get(assignedWeek - 1);
+                        if (prevDeadline) weekStart = new Date(year, month - 1, prevDeadline + 1);
+                    }
+                    let weekEnd = new Date(year, month - 1, daysInMonth);
+                    const currentDeadline = weekDeadlines.get(assignedWeek);
+                    if (currentDeadline) weekEnd = new Date(year, month - 1, currentDeadline);
 
-                if (!dayLog) {
-                    const assignedWeek = (s as any).frequencyWeek || 1;
-                    const isLastDayOfMonth = d === daysInMonth;
-                    const deadlineDay = weekDeadlines.get(assignedWeek);
-                    const isDeadlineDay = deadlineDay === d;
+                    // Check if done in this specific window
+                    const isDoneInWindow = dLogs.some((l: any) =>
+                        l.taskId === s.taskId &&
+                        new Date(l.timestamp) >= weekStart &&
+                        new Date(l.timestamp) <= new Date(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate(), 23, 59, 59)
+                    );
 
-                    if (!isDoneInMonth && (isDeadlineDay || isLastDayOfMonth)) {
-                        if (isDeadlineDay) {
-                            // Missing
-                        } else if (isLastDayOfMonth) {
-                            const currentWeek = getWeekNum(d);
-                            if (currentWeek >= assignedWeek) {
-                                continue;
+                    const dayLog = dLogs.find((l: any) =>
+                        l.taskId === s.taskId &&
+                        new Date(l.timestamp) >= dayStart &&
+                        new Date(l.timestamp) <= dayEnd
+                    );
+
+                    if (!dayLog) {
+                        const isLastDayOfMonth = d === daysInMonth;
+                        const isDeadlineDay = currentDeadline === d;
+
+                        if (!isDoneInWindow && (isDeadlineDay || isLastDayOfMonth)) {
+                            if (isDeadlineDay) {
+                                shouldProcessToday = true;
+                            } else if (isLastDayOfMonth) {
+                                const currentWeek = getWeekNum(d);
+                                if (currentWeek < assignedWeek) {
+                                    shouldProcessToday = true;
+                                }
                             }
-                        } else {
-                            continue;
                         }
                     } else {
-                        continue;
+                        // It has a log today, so let it flow through to be counted as completed
+                        shouldProcessToday = true;
                     }
                 }
+                
+                if (!shouldProcessToday) continue;
             }
 
             const leaderLog = dLogs.find((l: any) =>
