@@ -160,7 +160,7 @@ export default function StandardForm({ standard, fixedDepartment, departments }:
                             <option value="Monthly">Monthly</option>
                             <option value="Yearly">Yearly</option>
                             {selectedDept.toLowerCase() === 'administration' && (
-                                <option value="Bi-Weekly">Bi-Weekly (Week 1 & 2)</option>
+                                <option value="Bi-Weekly">Bi-Weekly (Week 1 & 3)</option>
                             )}
                         </select>
                     </div>
