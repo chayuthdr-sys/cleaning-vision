@@ -37,7 +37,7 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: cleaning_db
     volumes:
-      - ./storage/postgres:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql/data
     ports:
       - "5433:5432"
 
@@ -65,4 +65,8 @@ services:
     volumes:
       - ./docker/cron/crontab:/etc/crontabs/root
     command: crond -f -d 8
+
+volumes:
+  db_data:
+
 
