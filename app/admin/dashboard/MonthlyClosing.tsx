@@ -173,6 +173,8 @@ export default function MonthlyClosing({
 
         const dayStart = new Date(dateObj); dayStart.setHours(0, 0, 0, 0);
         const dayEnd = new Date(dateObj); dayEnd.setHours(23, 59, 59, 999);
+        const year = dateObj.getFullYear();
+        const month = dateObj.getMonth() + 1; // 1-indexed for 'monthly' matching
 
         for (const s of standards) {
             // [NEW] Skip Sundays for Daily Tasks
