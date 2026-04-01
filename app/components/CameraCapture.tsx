@@ -190,14 +190,38 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
   // Check if navigator.mediaDevices is supported (Available in secure contexts only)
   const isSecureContext = typeof window !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
 
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const isMob = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      setIsMobile(isMob);
+    }
+  }, []);
+
   return (
     <div className="space-y-4">
       <div className="relative">
+        {(!isSecureContext && isMobile) && (
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="absolute inset-0 opacity-0 cursor-pointer z-10"
+            onChange={(e) => {
+              const selectedFile = e.target.files?.[0];
+              if (selectedFile) {
+                onCapture(selectedFile);
+                setPreviewUrl(URL.createObjectURL(selectedFile));
+              }
+            }}
+          />
+        )}
         <button
           type="button"
-          onClick={() => isSecureContext ? startCamera() : setError('ระบบต้องการการเชื่อมต่อที่ปลอดภัย (HTTPS) หรืออุปกรณ์ที่รองรับกล้องเพื่อถ่ายภาพสด')}
+          onClick={() => isSecureContext ? startCamera() : !isMobile && setError('ระบบต้องการการเชื่อมต่อที่ปลอดภัย (HTTPS) หรืออุปกรณ์ที่รองรับกล้องเพื่อถ่ายภาพสด')}
           disabled={loading}
-          className={`w-full aspect-video ${isSecureContext ? 'bg-blue-50 border-blue-300' : 'bg-red-50 border-red-200'} border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]`}
+          className={`w-full aspect-video ${isSecureContext || isMobile ? 'bg-blue-50 border-blue-300' : 'bg-red-50 border-red-200'} border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]`}
         >
           {loading ? (
             <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
