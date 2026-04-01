@@ -10,14 +10,24 @@ interface CameraCaptureProps {
 }
 
 export default function CameraCapture({ onCapture, onClear, initialPreview }: CameraCaptureProps) {
+  // 1. ALL HOOKS AT THE TOP LEVEL
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(initialPreview || null);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Detect mobile device
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const isMob = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      setIsMobile(isMob);
+    }
+  }, []);
 
   const startCamera = useCallback(async () => {
     setLoading(true);
@@ -100,7 +110,12 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
   const handleRetake = useCallback(() => {
     setPreviewUrl(null);
     if (onClear) onClear();
-    startCamera();
+    
+    // In a secure context, we can restart the live camera
+    const isSecure = typeof window !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
+    if (isSecure) {
+      startCamera();
+    }
   }, [onClear, startCamera]);
 
   const handleCancel = useCallback(() => {
@@ -127,13 +142,17 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
     }
   }, [isCameraActive, stream]);
 
+  // Security and Browser Support checks
+  const isSecureContext = typeof window !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
+
+  // Render Captured Preview Screen
   if (previewUrl && !isCameraActive) {
     return (
       <div className="relative w-full aspect-video bg-black rounded-lg overflow-hidden group">
         <img src={previewUrl} alt="Captured" className="w-full h-full object-contain" />
         <button
           onClick={handleRetake}
-          className="absolute top-3 right-3 bg-white/80 backdrop-blur-md text-gray-800 px-3 py-1.5 rounded-full font-bold flex items-center gap-1.5 shadow-lg hover:bg-white transition-all active:scale-95 z-20 text-xs"
+          className="absolute top-3 right-3 bg-white/80 backdrop-blur-md text-gray-800 px-3 py-1.5 rounded-full font-bold flex items-center gap-1.5 shadow-lg hover:bg-white transition-all active:scale-[0.98] z-20 text-xs"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           ถ่ายใหม่ (Retake)
@@ -142,6 +161,7 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
     );
   }
 
+  // Render Full-Screen Camera Interface
   if (isCameraActive) {
     return (
       <div className="fixed inset-0 z-[100] bg-black flex flex-col">
@@ -187,17 +207,9 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
       </div>
     );
   }
-  // Check if navigator.mediaDevices is supported (Available in secure contexts only)
-  const isSecureContext = typeof window !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
 
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const isMob = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      setIsMobile(isMob);
-    }
-  }, []);
+  // Render Default Tap-to-Take-Photo UI
+  const isDesktopAndInsecure = !isMobile && !isSecureContext;
 
   return (
     <div className="space-y-4">
@@ -219,23 +231,33 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
         )}
         <button
           type="button"
-          onClick={() => isSecureContext ? startCamera() : !isMobile && setError('ระบบต้องการการเชื่อมต่อที่ปลอดภัย (HTTPS) หรืออุปกรณ์ที่รองรับกล้องเพื่อถ่ายภาพสด')}
+          onClick={() => {
+            if (isSecureContext) {
+              startCamera();
+            } else if (!isMobile) {
+              setError('ระบบต้องการการเชื่อมต่อที่ปลอดภัย (HTTPS) หรืออุปกรณ์ที่รองรับกล้องเพื่อถ่ายภาพสด');
+            }
+          }}
           disabled={loading}
-          className={`w-full aspect-video ${isSecureContext || isMobile ? 'bg-blue-50 border-blue-300' : 'bg-red-50 border-red-200'} border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]`}
+          className={`w-full aspect-video ${isDesktopAndInsecure ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-300'} border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]`}
         >
           {loading ? (
             <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
           ) : (
             <>
-              <div className={`w-16 h-16 ${isSecureContext ? 'bg-white' : 'bg-red-100'} rounded-full shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                <Camera className={`w-8 h-8 ${isSecureContext ? 'text-blue-600' : 'text-red-500'}`} />
+              <div className={`w-16 h-16 ${isDesktopAndInsecure ? 'bg-red-100' : 'bg-white'} rounded-full shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                <Camera className={`w-8 h-8 ${isDesktopAndInsecure ? 'text-red-500' : 'text-blue-600'}`} />
               </div>
               <div className="text-center px-4">
                 <span className="block font-bold text-gray-700">
-                  {isSecureContext ? 'แตะเพื่อถ่ายรูป' : 'กล้องไม่พร้อมใช้งาน'}
+                  {isDesktopAndInsecure ? 'กล้องไม่พร้อมใช้งาน' : 'แตะเพื่อถ่ายรูป'}
                 </span>
-                <span className="text-xs text-red-500 font-medium mt-1 inline-block bg-white px-2 py-0.5 rounded-full border border-red-100 shadow-sm">
-                  {isSecureContext ? '* ถ่ายรูปจากกล้องสดเท่านั้น' : '* ต้องใช้งานผ่านอุปกรณ์ที่รองรับกล้องสดเท่านั้น'}
+                <span className={`text-xs ${isDesktopAndInsecure ? 'text-red-500' : 'text-blue-500'} font-medium mt-1 inline-block bg-white px-2 py-0.5 rounded-full border ${isDesktopAndInsecure ? 'border-red-100' : 'border-blue-100'} shadow-sm`}>
+                  {isSecureContext 
+                    ? '* ถ่ายรูปจากกล้องสดเท่านั้น' 
+                    : isMobile 
+                      ? '* ระบบจะเปิดแอปกล้องของเครื่องอัตโนมัติ' 
+                      : '* ต้องใช้งานผ่านอุปกรณ์ที่รองรับกล้องสดเท่านั้น'}
                 </span>
               </div>
             </>
