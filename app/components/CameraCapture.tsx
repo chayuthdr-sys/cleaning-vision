@@ -191,41 +191,27 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
   // Check if navigator.mediaDevices is supported (Available in secure contexts only)
   const isSecureContext = typeof window !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
 
-  return (
     <div className="space-y-4">
       <div className="relative">
-        {!isSecureContext && (
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="absolute inset-0 opacity-0 cursor-pointer z-10"
-            onChange={(e) => {
-              const selectedFile = e.target.files?.[0];
-              if (selectedFile) {
-                onCapture(selectedFile);
-                setPreviewUrl(URL.createObjectURL(selectedFile));
-              }
-            }}
-          />
-        )}
         <button
           type="button"
-          onClick={() => isSecureContext && startCamera()}
+          onClick={() => isSecureContext ? startCamera() : setError('ระบบต้องการการเชื่อมต่อที่ปลอดภัย (HTTPS) หรืออุปกรณ์ที่รองรับกล้องเพื่อถ่ายภาพสด')}
           disabled={loading}
-          className="w-full aspect-video bg-blue-50 border-2 border-dashed border-blue-300 rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]"
+          className={`w-full aspect-video ${isSecureContext ? 'bg-blue-50 border-blue-300' : 'bg-red-50 border-red-200'} border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-3 hover:bg-blue-100 transition-all group overflow-hidden relative active:scale-[0.98]`}
         >
           {loading ? (
             <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
           ) : (
             <>
-              <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Camera className="w-8 h-8 text-blue-600" />
+              <div className={`w-16 h-16 ${isSecureContext ? 'bg-white' : 'bg-red-100'} rounded-full shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                <Camera className={`w-8 h-8 ${isSecureContext ? 'text-blue-600' : 'text-red-500'}`} />
               </div>
-              <div className="text-center">
-                <span className="block font-bold text-gray-700">แตะเพื่อถ่ายรูป</span>
+              <div className="text-center px-4">
+                <span className="block font-bold text-gray-700">
+                  {isSecureContext ? 'แตะเพื่อถ่ายรูป' : 'กล้องไม่พร้อมใช้งาน'}
+                </span>
                 <span className="text-xs text-red-500 font-medium mt-1 inline-block bg-white px-2 py-0.5 rounded-full border border-red-100 shadow-sm">
-                  * ถ่ายรูปจากกล้องสดเท่านั้น
+                  {isSecureContext ? '* ถ่ายรูปจากกล้องสดเท่านั้น' : '* ต้องใช้งานผ่านอุปกรณ์ที่รองรับกล้องสดเท่านั้น'}
                 </span>
               </div>
             </>

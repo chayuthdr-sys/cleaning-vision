@@ -51,29 +51,6 @@ export default function InspectionForm({
     const isUpdateMode = !!existingLog;
     const canRevoke = !!staffLogId && ['LEADER', 'MANAGER', 'QA', 'ADMIN'].includes(userRole || '');
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const selectedFile = e.target.files?.[0];
-        if (!selectedFile) return;
-
-        setError(null);
-        setFile(null);
-        setLoading(true);
-
-        try {
-            const objectUrl = URL.createObjectURL(selectedFile);
-            setPreview(objectUrl);
-
-            const exifData = await exifr.parse(selectedFile);
-            console.log('EXIF Data:', exifData);
-
-            setFile(selectedFile);
-        } catch (err: any) {
-            setFile(selectedFile); // Allow anyway
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const handleSubmit = async () => {
         if (!file && !isSkipped) {
             setError("กรุณาถ่ายรูปหรือเลือกข้ามงานหากไม่มีของ");
