@@ -187,10 +187,10 @@ export default function CameraCapture({ onCapture, onClear, initialPreview }: Ca
       </div>
     );
   }
-
   // Check if navigator.mediaDevices is supported (Available in secure contexts only)
   const isSecureContext = typeof window !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
 
+  return (
     <div className="space-y-4">
       <div className="relative">
         <button
