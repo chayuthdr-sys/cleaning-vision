@@ -58,3 +58,4 @@ ts_error.txt
 /docker/minio/data/
 /docker/nginx/ssl/
 /storage/
+~$*.docx
